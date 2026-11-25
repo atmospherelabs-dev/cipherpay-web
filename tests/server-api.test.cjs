@@ -61,3 +61,31 @@ test('server checkout reaches protected staging with a relative browser API URL 
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('payment request link is public, encoded and omitted behind the keyed staging proxy', () => {
+  const file = path.resolve(__dirname, '../lib/server-api.ts');
+  const load = () => {
+    const m = new Module(file, module);
+    m.filename = file;
+    m.paths = module.paths;
+    m.require = name => name === 'server-only' ? {} : module.require(name);
+    m._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    }).outputText, file);
+    return m.exports;
+  };
+  const saved = { ...process.env };
+  try {
+    delete process.env.STAGING_MODE; delete process.env.NEXT_PUBLIC_API_URL;
+    assert.equal(load().publicPaymentRequestUrl('a/b'), 'https://api.cipherpay.app/api/invoices/a%2Fb/payment-request');
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.testnet.cipherpay.app/';
+    assert.equal(load().publicPaymentRequestUrl('i'), 'https://api.testnet.cipherpay.app/api/invoices/i/payment-request');
+    process.env.NEXT_PUBLIC_API_URL = '/api/staging';
+    assert.equal(load().publicPaymentRequestUrl('i'), null);
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.cipherpay.app';
+    process.env.STAGING_MODE = 'true';
+    assert.equal(load().publicPaymentRequestUrl('i'), null);
+  } finally {
+    process.env = saved;
+  }
+});
