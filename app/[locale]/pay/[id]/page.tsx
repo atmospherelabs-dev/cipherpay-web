@@ -1,4 +1,4 @@
-import { serverApiFetch } from '@/lib/server-api';
+import { publicPaymentRequestUrl, serverApiFetch } from '@/lib/server-api';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import CheckoutClient from './CheckoutClient';
@@ -9,6 +9,9 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
+  // Lets agents and wallets find the machine-readable payment request.
+  const paymentRequest = publicPaymentRequestUrl(id);
+  const alternates = paymentRequest ? { types: { 'application/json': paymentRequest } } : undefined;
   try {
     const res = await serverApiFetch(`/api/invoices/${encodeURIComponent(id)}`, {
       next: { revalidate: 30 },
@@ -27,6 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         title,
         description: desc,
         openGraph: { title, description: desc },
+        alternates,
       };
     }
   } catch {
@@ -35,6 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: 'Pay with Zcash — CipherPay',
     description: 'Complete your shielded Zcash payment',
+    alternates,
   };
 }
 

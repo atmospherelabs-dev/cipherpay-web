@@ -23,3 +23,18 @@ export function serverApiFetch(endpoint: string, init: RequestInit = {}) {
   }
   return fetch(`${base.replace(/\/$/, '')}${endpoint}`, options);
 }
+
+// Public, unauthenticated URL agents and wallets can read to pay an invoice.
+// Omitted when the backend is only reachable through a private or keyed proxy.
+export function publicPaymentRequestUrl(invoiceId: string): string | null {
+  if (process.env.STAGING_MODE === 'true') return null;
+  const base = process.env.NEXT_PUBLIC_API_URL || 'https://api.cipherpay.app';
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  return `${base.replace(/\/$/, '')}/api/invoices/${encodeURIComponent(invoiceId)}/payment-request`;
+}
