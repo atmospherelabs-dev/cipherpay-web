@@ -80,3 +80,40 @@ test('expired, refunded and abandoned invoices stop listening', () => {
     assert.deepEqual(seen, status ? [status] : []);
   }
 });
+
+const { assets, coffee: sampleOrder, demoQuote, readWalletFragment, walletFragment } = load('lib/demo-sale.ts');
+
+test('checkout demo changes the debit while keeping the same shielded settlement', () => {
+  assert.deepEqual(demoQuote(sampleOrder, 'ZEC'), { spend: '0.01000000', zec: '0.01000000' });
+  assert.deepEqual(demoQuote(sampleOrder, 'USDC'), { spend: '5.50', zec: '0.01000000' });
+  assert.deepEqual(demoQuote(sampleOrder, 'BTC'), { spend: '0.00005500', zec: '0.01000000' });
+  assert.equal(demoQuote({ cents: 1100, currency: 'USD' }, 'ZEC').spend, '0.02000000');
+  for (const asset of assets) {
+    const tiny = demoQuote({ cents: 1, currency: 'NGN' }, asset);
+    assert.ok(tiny.spend.startsWith('<') || Number(tiny.spend) > 0);
+  }
+});
+
+test('scanning transfers the example amount and asset only', () => {
+  const sale = { cents: 1599, currency: 'USD', label: 'private order note' };
+  const hash = walletFragment(sale, 'BTC');
+  assert.equal(hash, '#wallet=USD.1599.BTC.custom');
+  assert.deepEqual(readWalletFragment(hash), { order: { cents: 1599, currency: 'USD' }, asset: 'BTC' });
+  assert.equal(readWalletFragment(walletFragment(sampleOrder, 'ZEC')).order, sampleOrder);
+  for (const bad of ['#wallet=EUR.0.ZEC.custom', '#wallet=BAD.1.BTC.coffee',
+    '#wallet=USD.123456789012345.BTC.custom', '#wallet=EUR.500.ZEC.custom&to=abc',
+    '#wallet=USD.100.FAKE.custom', '#wallet=EUR.500.ZEC.https://example.com']) {
+    assert.equal(readWalletFragment(bad), null);
+  }
+});
+
+test('checkout demo labels and interpolation parameters match in every locale', () => {
+  const labels = lang => require('../messages/' + lang + '/pos.json').demo;
+  const placeholders = value => value.match(/\{\w+\}/g) || [];
+  const en = labels('en');
+  for (const lang of ['es', 'pt', 'ar']) {
+    const messages = labels(lang);
+    assert.deepEqual(Object.keys(messages).sort(), Object.keys(en).sort());
+    for (const key of Object.keys(en)) assert.deepEqual(placeholders(messages[key]), placeholders(en[key]));
+  }
+});
