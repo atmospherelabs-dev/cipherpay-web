@@ -8,7 +8,8 @@ export default function POSSection() {
       <Paragraph>
         Accept Zcash at a physical store, market stall, conference, or pop-up event.
         No special hardware needed — a phone, tablet, or laptop with a browser is all it takes.
-        CipherPay includes a dedicated POS mode that&apos;s installable as a Progressive Web App.
+        Try a sale at <Strong>/demo</Strong> without a wallet or account. The demo creates no invoices and moves no money.
+        You can install the live register as a Progressive Web App.
       </Paragraph>
 
       <SectionTitle>Dedicated POS mode</SectionTitle>
@@ -91,15 +92,16 @@ export default function POSSection() {
 
       <Step n={4} title="Ring up a sale">
         <Paragraph>
-          Tap products to add them to the cart. Adjust quantities with +/- buttons.
-          When ready, tap <Strong>Charge</Strong>. Choose a tip amount (or skip). A fullscreen QR code appears.
-          The customer scans and pays. The screen shows <Strong>Detected</Strong> (mempool, ~5-10 seconds) then <Strong>Confirmed</Strong> (block, ~25 seconds).
+          The first product sets the currency for the sale. You can add other products with an active one-time price in that currency.
+          Tap <Strong>Charge</Strong>, then choose a tip or skip it. The customer scans the QR code once.
+          When the register shows <Strong>Detected</Strong>, the code disappears. Wait for network confirmation before handing over the order.
+          If the payment is partial, check the invoice in your dashboard before requesting any more money.
         </Paragraph>
       </Step>
 
       <Step n={5} title="Receipt and next customer">
         <Paragraph>
-          After payment, a receipt screen appears with the amount, ZEC equivalent, and invoice code.
+          After confirmation, a receipt screen appears with the amount, ZEC equivalent, and invoice code.
           Tap <Strong>Print</Strong> to print via a connected receipt printer, or tap <Strong>New Sale</Strong> to start over.
           The screen auto-resets after 10 seconds of inactivity.
         </Paragraph>

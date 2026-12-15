@@ -2,12 +2,13 @@
 
 import { memo, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Product, Price } from '@/lib/api';
+import type { Product } from '@/lib/api';
 import { currencySymbol } from '@/lib/currency';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import type { CartItem } from './page';
+import { addProduct, registerPrice, type CartItem } from '@/lib/register';
 
 interface CatalogProps {
+  saleError: boolean;
   products: Product[];
   cart: CartItem[];
   setCart: React.Dispatch<React.SetStateAction<CartItem[]>>;
@@ -17,22 +18,13 @@ interface CatalogProps {
   merchantName: string;
 }
 
-function getDefaultPrice(product: Product): Price | null {
-  const activePrices = (product.prices || []).filter(p => p.active === 1);
-  if (product.default_price_id) {
-    const dp = activePrices.find(p => p.id === product.default_price_id);
-    if (dp) return dp;
-  }
-  return activePrices[0] || null;
-}
-
 function getCategory(product: Product): string {
   if (product.metadata?.category) return product.metadata.category;
   return '';
 }
 
 export const Catalog = memo(function Catalog({
-  products, cart, setCart, onCheckout, onCustomAmount, onLock, merchantName,
+  saleError, products, cart, setCart, onCheckout, onCustomAmount, onLock, merchantName,
 }: CatalogProps) {
   const t = useTranslations('pos.catalog');
   const tc = useTranslations('common');
@@ -81,23 +73,7 @@ export const Catalog = memo(function Catalog({
   };
 
   const addToCart = (product: Product) => {
-    const dp = getDefaultPrice(product);
-    if (!dp) return;
-    setCart(prev => {
-      const idx = prev.findIndex(i => i.productId === product.id);
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
-        return next;
-      }
-      return [...prev, {
-        productId: product.id,
-        name: product.name,
-        price: dp.unit_amount,
-        currency: dp.currency,
-        qty: 1,
-      }];
-    });
+    setCart(prev => addProduct(prev, product));
   };
 
   const updateQty = (productId: string, delta: number) => {
@@ -172,7 +148,7 @@ export const Catalog = memo(function Catalog({
           {/* Product grid */}
           <div className="pos-product-grid">
             {filteredProducts.map(product => {
-              const dp = getDefaultPrice(product);
+              const dp = registerPrice(product, cart[0]?.currency);
               const inCart = cart.find(i => i.productId === product.id);
               const isFav = favorites.has(product.id);
               return (
@@ -180,9 +156,10 @@ export const Catalog = memo(function Catalog({
                   key={product.id}
                   className={`pos-product-card${inCart ? ' in-cart' : ''}`}
                   role="button"
-                  tabIndex={0}
+                  aria-disabled={!dp}
+                  tabIndex={dp ? 0 : -1}
                   onClick={() => addToCart(product)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addToCart(product); } }}
+                  onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addToCart(product); } }}
                 >
                   <button
                     className={`pos-fav-btn${isFav ? ' active' : ''}`}
@@ -193,7 +170,7 @@ export const Catalog = memo(function Catalog({
                   </button>
                   <div className="pos-product-name">{product.name}</div>
                   <div className="pos-product-price">
-                    {dp ? `${currencySymbol(dp.currency)}${dp.unit_amount.toFixed(2)}` : '—'}
+                    {dp ? `${currencySymbol(dp.currency)}${dp.unit_amount.toFixed(2)} ${dp.currency}` : t('unavailable', { currency: cartCurrency })}
                   </div>
                   {inCart && <div className="pos-product-badge">{inCart.qty}</div>}
                 </div>
@@ -233,6 +210,7 @@ export const Catalog = memo(function Catalog({
           </div>
 
           <div className="pos-cart-footer">
+            {saleError && <p role="alert">{t('saleError')}</p>}
             <div className="pos-cart-total">
               <span>{tc('total')}</span>
               <span>{sym}{cartTotal.toFixed(2)}</span>

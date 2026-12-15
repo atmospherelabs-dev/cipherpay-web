@@ -9,6 +9,8 @@
     "networkError": "Error de conexión. Intente de nuevo."
   },
   "catalog": {
+    "unavailable": "Sin precio en {currency}",
+    "saleError": "No se pudo crear la factura. Revisa el carrito e inténtalo de nuevo.",
     "lock": "BLOQUEAR",
     "all": "Todo",
     "favorites": "Favoritos",
@@ -41,9 +43,15 @@
   "keypad": {
     "title": "Monto personalizado",
     "notePlaceholder": "Nota (opcional)",
-    "charge": "COBRAR {amount}"
+    "charge": "COBRAR {amount}",
+    "back": "Volver",
+    "currency": "Moneda de la venta",
+    "erase": "Borrar último dígito"
   },
   "qr": {
+    "confirming": "Esperando la confirmación de la red. No envíes otro pago.",
+    "partial": "Pago parcial. Revisa la factura en el panel.",
+    "newSale": "Nueva venta",
     "waitingPayment": "ESPERANDO PAGO",
     "detected": "PAGO DETECTADO",
     "confirmed": "CONFIRMADO",
@@ -79,5 +87,36 @@
     "removed": "PIN del POS eliminado",
     "failed": "Error al guardar el PIN",
     "openPos": "ABRIR POS"
+  },
+  "demo": {
+    "try": "Probar el pago",
+    "start": "Configurar mi tienda",
+    "banner": "Demo · Sin dinero real",
+    "preview": "Ver pago",
+    "coffee": "Café con leche",
+    "custom": "Pedido personalizado",
+    "edit": "Editar",
+    "payWith": "Pagar con",
+    "scan": "Escanea para probar una demo independiente en el móvil",
+    "open": "Abrir billetera de prueba",
+    "settles": "La tienda recibe ZEC blindado",
+    "wallet": "Billetera de prueba",
+    "review": "Envías",
+    "to": "Para",
+    "storeGets": "La tienda recibe",
+    "standalone": "Demo independiente en el móvil. No envía fondos ni actualiza la otra pantalla.",
+    "sample": "Tasas de ejemplo. No se enviará dinero.",
+    "pay": "Pagar {amount} en la demo",
+    "back": "Volver",
+    "converting": "Convirtiendo {asset} a ZEC",
+    "detected": "Pago detectado",
+    "sent": "Envío de {asset}",
+    "conversion": "Conversión a ZEC",
+    "block": "Esperando confirmación de Zcash",
+    "complete": "Pago confirmado",
+    "receipt": "Recibo de prueba · Sin transferencia",
+    "paid": "Cliente pagó",
+    "shielded": "ZEC blindado a la billetera de la tienda",
+    "again": "Nueva venta"
   }
 }

@@ -1,0 +1,190 @@
+.page {
+  --muted: color-mix(in srgb, var(--cp-text-muted) 70%, var(--cp-text));
+  --accent: var(--cp-cyan);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font: 13px/1.6 var(--font-geist-mono), monospace;
+  color: var(--cp-text);
+  background: var(--cp-bg);
+}
+:global(.light) .page { --accent: #006a83; }
+.page :is(button, a, select, input):focus-visible {
+  outline: 2px solid var(--cp-cyan);
+  outline-offset: 3px;
+}
+.header { position: relative; z-index: 1; padding-block: 12px; }
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: clamp(18px, 4vh, 42px) 18px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(91,156,246,.045), transparent 58%);
+}
+.column { width: min(100%, 400px); min-width: 0; text-align: center; }
+.demo, .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1.15px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.demo { margin-bottom: 20px; }
+.demo::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--cp-warm);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--cp-warm-bg);
+}
+.merchant, .walletHead, .walletHead > span, .shield, .token {
+  display: flex;
+  align-items: center;
+}
+.merchant {
+  gap: 12px;
+  border-block: 1px solid var(--cp-border);
+  padding-block: 14px;
+  text-align: start;
+}
+.merchant h1 { font-size: 15px; letter-spacing: -.4px; font-weight: 600; }
+.merchant p { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.merchant > div { min-width: 0; }
+.shopIcon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--cp-warm-bg);
+  border: 1px solid var(--cp-warm-border);
+  border-radius: 8px;
+  color: var(--cp-warm);
+}
+.shopIcon svg { width: 22px; }
+.edit { margin-inline-start: auto; padding: 10px 0 10px 12px; font-size: 12px; color: var(--accent); }
+.total { font-size: 38px; line-height: 1.2; font-weight: 700; letter-spacing: -1.5px; margin-top: 20px; overflow-wrap: anywhere; }
+.checkout .token { color: var(--accent); }
+.token { display: inline-flex; gap: 7px; justify-content: center; overflow-wrap: anywhere; max-width: 100%; }
+.token img { width: 16px; height: 16px; }
+.tabs { margin: 20px 0 22px; }
+.tabs button { cursor: pointer; color: var(--muted); }
+.tabs button[aria-pressed=true], .page .action { color: #04161d; }
+.qr {
+  display: grid;
+  place-items: center;
+  margin: auto;
+  width: min(100%, 244px);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: #fff;
+  padding: 8px;
+}
+.qr > div { width: 100% !important; height: auto !important; }
+.qr svg { display: block; width: 100%; height: auto; }
+.caption { color: var(--muted); margin: 12px auto 18px; font-size: 11px; }
+.action { width: 100%; min-height: 48px; gap: 10px; white-space: normal; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.action svg, .shield svg, .walletHead svg { width: 18px; height: 18px; flex-shrink: 0; }
+.shield { justify-content: center; gap: 6px; font-size: 11px; margin-top: 14px; color: var(--muted); }
+.shield svg { width: 15px; color: var(--accent); }
+.start { display: inline-block; font-size: 12px; padding: 12px; margin-top: 8px; color: var(--accent); }
+.start:hover, .edit:hover { text-decoration: underline; }
+.wallet, .receipt, .progress, .keypad {
+  color: var(--cp-text);
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: 12px;
+  padding: 26px 24px;
+  text-align: center;
+}
+.wallet { margin: auto; width: min(400px, calc(100vw - 32px)); max-height: 92dvh; }
+.wallet::backdrop { background: rgb(3 3 10 / 76%); backdrop-filter: blur(7px); }
+.walletHead { justify-content: space-between; margin: -8px -8px 22px 0; }
+.walletHead > span { gap: 8px; color: var(--accent); font-weight: 600; }
+.walletHead button { width: 40px; height: 40px; font-size: 24px; color: var(--muted); }
+.wallet h2 { color: var(--muted); font-size: 12px; }
+.debit { font-size: clamp(16px, 5vw, 22px); display: block; margin: 8px 0 24px; }
+.debit img { width: 24px; height: 24px; }
+.details { border-top: 1px dashed var(--cp-border); padding-top: 10px; font-size: 12px; }
+.details > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-block: 8px; }
+.details dt { color: var(--muted); overflow-wrap: anywhere; text-align: start; }
+.details dd { margin-inline-start: auto; max-width: 100%; display: flex; text-align: end; overflow-wrap: anywhere; font-weight: 500; }
+.details .net { border-top: 1px dashed var(--cp-border); margin-top: 10px; padding-top: 18px; color: var(--accent); }
+.details .net dt { color: inherit; }
+.progress h1, .receipt h1 { font-size: 21px; font-weight: 600; letter-spacing: -.6px; }
+.orbit, .tick {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: 8px auto 20px;
+  border-radius: 50%;
+  position: relative;
+  color: var(--accent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.orbit svg, .tick svg { width: 32px; }
+.orbit::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--cp-border);
+  border-top-color: var(--cp-cyan);
+  border-radius: 50%;
+  animation: spin 1.5s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.pendingAmount { margin-top: 8px; color: var(--accent); }
+.timeline { border-top: 1px solid var(--cp-border); margin-top: 24px; padding-top: 10px; text-align: start; }
+.timeline li { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.timeline svg, .timeline i { width: 18px; height: 18px; color: var(--cp-green); flex-shrink: 0; }
+.timeline i { border: 1px solid var(--cp-border); border-radius: 50%; }
+.tick { color: var(--cp-green); border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.eyebrow { margin: 6px auto 22px; }
+.receipt .action { margin-top: 24px; }
+.keypad { padding: 0; }
+.keypad :global(.pos-keypad-screen) { min-height: auto; background: transparent; }
+.keypad :global(.pos-keypad-container) { padding: 20px; gap: 12px; }
+.keypad :global(.pos-keypad-title), .keypad :global(.pos-keypad-amount) { color: var(--cp-text); }
+.keypad :global(.pos-keypad-sym) { color: var(--muted); }
+.keypad :global(.pos-keypad-display) { max-width: 100%; direction: ltr; }
+.keypad :global(.pos-keypad-amount) { font-size: 32px; overflow-wrap: anywhere; }
+.keypad :is(select, input), .keypad :global(.pos-back-btn), .keypad :global(.pos-numpad-key) {
+  color: var(--cp-text);
+  background: var(--cp-bg);
+  border: 1px solid var(--cp-border);
+  border-radius: 5px;
+}
+.keypad :global(.pos-numpad) { width: 100%; grid-template-columns: repeat(3, 1fr); direction: ltr; }
+.keypad :global(.pos-numpad-key) { width: 100%; height: 48px; }
+.keypad button:hover { border-color: var(--cp-cyan); }
+.keypad :global(.pos-checkout-btn) { background: var(--cp-cyan); color: #04161d; text-transform: uppercase; font-size: 12px; border-radius: 4px; }
+@media (max-width: 480px) {
+  .header { padding: 10px 16px; }
+  .main { padding: 16px; }
+  .demo { margin-bottom: 14px; }
+  .merchant { padding-block: 10px; }
+  .total { font-size: 34px; margin-top: 16px; }
+  .tabs { margin: 16px 0; }
+  .qr { width: min(100%, 212px); }
+  .wallet, .progress, .receipt { padding: 22px 16px; }
+  .keypad :is(input, select) { font-size: 16px; }
+}
+@media (max-height: 780px) {
+  .main { padding-block: 12px; }
+  .demo { margin-bottom: 12px; }
+  .merchant { padding-block: 9px; }
+  .total { margin-top: 12px; font-size: 32px; }
+  .tabs { margin: 12px 0; }
+  .qr { width: min(100%, 202px); }
+  .caption { margin: 9px auto 12px; }
+  .start { margin-top: 2px; padding-block: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit::before, .timeline span { animation: none; }
+}

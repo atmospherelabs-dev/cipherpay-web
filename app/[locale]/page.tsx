@@ -1,3 +1,4 @@
+import { Link } from '@/i18n/navigation';
 import { LogoMark } from '@/components/Logo';
 import { SmartCTA } from '@/components/SmartCTA';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -118,6 +119,7 @@ $ zipher-cli session request \\
 
 export default async function LandingPage() {
   const t = await getTranslations('landing');
+  const demo = await getTranslations('pos.demo');
 
   return (
     <div style={{ minHeight: '100vh', fontFamily: 'var(--font-geist-mono), monospace', fontSize: 13, lineHeight: 1.6 }}>
@@ -141,9 +143,9 @@ export default async function LandingPage() {
             <SmartCTA className="btn-primary" style={{ padding: '14px 32px', fontSize: 12 }}>
               {t('ctaStart')}
             </SmartCTA>
-            <a href="#how-it-works" className="btn" style={{ padding: '14px 32px', fontSize: 12 }}>
-              {t('ctaHowItWorks')}
-            </a>
+            <Link href="/demo" className="btn" style={{ padding: '14px 32px', fontSize: 12 }}>
+              {demo('try')}
+            </Link>
           </div>
 
           <IntegrationLogoBar />

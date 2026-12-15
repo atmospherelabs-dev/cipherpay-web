@@ -9,6 +9,8 @@
     "networkError": "Connection error. Try again."
   },
   "catalog": {
+    "unavailable": "No {currency} price",
+    "saleError": "Could not create an invoice. Review the cart and try again.",
     "lock": "LOCK",
     "all": "All",
     "favorites": "Favorites",
@@ -41,9 +43,15 @@
   "keypad": {
     "title": "Custom Amount",
     "notePlaceholder": "Note (optional)",
-    "charge": "CHARGE {amount}"
+    "charge": "CHARGE {amount}",
+    "back": "Go back",
+    "currency": "Sale currency",
+    "erase": "Delete last digit"
   },
   "qr": {
+    "confirming": "Waiting for network confirmation. Please do not send another payment.",
+    "partial": "Partial payment. Check the invoice in your dashboard.",
+    "newSale": "New sale",
     "waitingPayment": "WAITING FOR PAYMENT",
     "detected": "PAYMENT DETECTED",
     "confirmed": "CONFIRMED",
@@ -79,5 +87,36 @@
     "removed": "POS PIN removed",
     "failed": "Failed to save PIN",
     "openPos": "OPEN POS"
+  },
+  "demo": {
+    "try": "Try checkout",
+    "start": "Set up my store",
+    "banner": "Demo · No money moves",
+    "preview": "Show checkout",
+    "coffee": "Flat white",
+    "custom": "Custom order",
+    "edit": "Edit",
+    "payWith": "Pay with",
+    "scan": "Scan for a separate mobile demo",
+    "open": "Open demo wallet",
+    "settles": "Store receives shielded ZEC",
+    "wallet": "Demo wallet",
+    "review": "You send",
+    "to": "To",
+    "storeGets": "Store receives",
+    "standalone": "This demo runs on your phone only. No funds move. The original checkout stays open.",
+    "sample": "Sample rates. No funds will be sent.",
+    "pay": "Pay {amount} in demo",
+    "back": "Back",
+    "converting": "Converting {asset} to ZEC",
+    "detected": "Payment detected",
+    "sent": "{asset} sent",
+    "conversion": "Swap to ZEC",
+    "block": "Waiting for Zcash confirmation",
+    "complete": "Payment confirmed",
+    "receipt": "Demo receipt · No funds transferred",
+    "paid": "Customer paid",
+    "shielded": "Shielded ZEC to the store wallet",
+    "again": "New sale"
   }
 }

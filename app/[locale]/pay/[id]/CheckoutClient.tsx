@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import { followInvoice, needsInvoiceStream } from '@/lib/invoice-stream';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { api, type Invoice, type LumaPassData } from '@/lib/api';
@@ -96,7 +97,6 @@ export default function CheckoutClient({ invoiceId }: { invoiceId: string }) {
   const [ticketCode, setTicketCode] = useState<string | null>(null);
   const [ticketMeta, setTicketMeta] = useState<{ event_date?: string | null; event_location?: string | null; price_label?: string | null }>({});
   const [lumaPass, setLumaPass] = useState<LumaPassData | null>(null);
-  const eventSourceRef = useRef<EventSource | null>(null);
 
   const searchParams = useSearchParams();
   const rawReturnUrl = searchParams.get('return_url') || null;
@@ -128,29 +128,29 @@ export default function CheckoutClient({ invoiceId }: { invoiceId: string }) {
     }
   };
 
-  useEffect(() => {
-    if (!invoice || invoice.status === 'confirmed' || invoice.status === 'expired' || invoice.status === 'draft') return;
-    const es = api.streamInvoice(invoiceId);
-    eventSourceRef.current = es;
-    es.addEventListener('status', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setInvoice((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            status: data.status,
-            detected_txid: data.txid || prev.detected_txid,
-            received_zatoshis: data.received_zatoshis ?? prev.received_zatoshis,
-            price_zatoshis: data.price_zatoshis ?? prev.price_zatoshis,
-          };
-        });
-        if (data.status === 'detected' || data.status === 'confirmed' || data.status === 'expired') es.close();
-      } catch { /* ignore */ }
+  // A slow swap status request may finish after a newer stream event.
+  const reconcileSwap = useCallback((next: Invoice) => {
+    setInvoice(prev => {
+      if (!prev || prev.id !== next.id) return prev;
+      if (['confirmed', 'refunded'].includes(prev.status)) return prev;
+      if (prev.status === 'detected' && ['pending', 'draft'].includes(next.status)) return prev;
+      return next;
     });
-    es.onerror = () => {};
-    return () => { es.close(); eventSourceRef.current = null; };
-  }, [invoice?.status, invoiceId]);
+  }, []);
+
+  const watching = !!invoice && needsInvoiceStream(invoice.status);
+  useEffect(() => {
+    if (!watching) return;
+    return followInvoice(api.streamInvoice(invoiceId), data => {
+      setInvoice(prev => prev && ({
+        ...prev,
+        status: data.status,
+        detected_txid: data.txid === undefined ? prev.detected_txid : data.txid,
+        received_zatoshis: data.received_zatoshis ?? prev.received_zatoshis,
+        price_zatoshis: data.price_zatoshis ?? prev.price_zatoshis,
+      }));
+    });
+  }, [watching, invoiceId]);
 
   const [ticketPending, setTicketPending] = useState(false);
 
@@ -159,7 +159,7 @@ export default function CheckoutClient({ invoiceId }: { invoiceId: string }) {
     if (!invoice) return;
     if (!invoice.is_event) return;
     if (invoice.is_luma) return;
-    if (invoice.status !== 'detected' && invoice.status !== 'confirmed') return;
+    if (invoice.status !== 'confirmed') return;
     if (ticketCode) return;
     let cancelled = false;
     let retries = 0;
@@ -194,7 +194,7 @@ export default function CheckoutClient({ invoiceId }: { invoiceId: string }) {
   useEffect(() => {
     if (!invoice) return;
     if (!invoice.is_luma) return;
-    if (invoice.status !== 'detected' && invoice.status !== 'confirmed') return;
+    if (invoice.status !== 'confirmed') return;
     if (lumaPass?.status === 'registered' || lumaPass?.status === 'failed') return;
     let cancelled = false;
     let retries = 0;
@@ -264,7 +264,7 @@ export default function CheckoutClient({ invoiceId }: { invoiceId: string }) {
   const invCurrency = invoice.currency || 'EUR';
   const invAmount = invoice.amount != null ? invoice.amount : invoice.price_eur;
   const primaryPrice = formatFiat(invAmount, invCurrency);
-  const showReceipt = invoice.status === 'detected' || invoice.status === 'confirmed';
+  const showReceipt = invoice.status === 'confirmed';
   const isUnderpaid = invoice.status === 'underpaid';
   const remainingZatoshis = invoice.price_zatoshis - invoice.received_zatoshis;
   const remainingZec = remainingZatoshis > 0 ? remainingZatoshis / 1e8 : 0;
@@ -284,7 +284,7 @@ export default function CheckoutClient({ invoiceId }: { invoiceId: string }) {
       <main className="flex-1 flex items-center justify-center" style={{ padding: '32px 24px' }}>
         <div style={{ maxWidth: 440, width: '100%' }}>
 
-          {CROSSCHAIN_ENABLED && <CrosschainCheckout invoice={invoice} onActiveChange={setCrosschainActive} onInvoice={setInvoice} />}
+          {CROSSCHAIN_ENABLED && <CrosschainCheckout invoice={invoice} onActiveChange={setCrosschainActive} onInvoice={reconcileSwap} />}
 
           {/* ── Draft: pre-checkout (Lock Rate & Pay) ── */}
           {invoice.status === 'draft' && (
@@ -569,7 +569,13 @@ export default function CheckoutClient({ invoiceId }: { invoiceId: string }) {
             </div>
           )}
 
-          {/* ── Receipt (detected or confirmed) ── */}
+          {invoice.status === 'detected' && (
+            <section role="status" className="checkout-status detected" style={{ padding: 24, textAlign: 'center' }}>
+              <Spinner />
+              <h2 style={{ margin: '16px 0 8px', fontWeight: 600 }}>{t('paymentDetected')}</h2>
+              <p style={{ fontSize: 14, lineHeight: 1.6 }}>{t('paymentDetectedDesc')}</p>
+            </section>
+          )}
           {showReceipt && (
             <ConfirmedReceipt invoice={invoice} returnUrl={returnUrl} ticketCode={ticketCode} ticketPending={ticketPending} ticketMeta={ticketMeta} lumaPass={lumaPass} />
           )}

@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { api, type Product, type CreateInvoiceResponse } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { API_URL } from '@/lib/config';
+import { followInvoice } from '@/lib/invoice-stream';
+import { saleRequest, type CartItem } from '@/lib/register';
 import { PinLock } from './PinLock';
 import { Catalog } from './Catalog';
 import { HandoffScreen } from './HandoffScreen';
@@ -15,19 +16,12 @@ import { ReceiptScreen } from './ReceiptScreen';
 
 export type POSScreen = 'pin' | 'catalog' | 'keypad' | 'handoff' | 'tip' | 'qr' | 'receipt';
 
-export interface CartItem {
-  productId: string;
-  name: string;
-  price: number;
-  currency: string;
-  qty: number;
-}
-
 export default function POSPage() {
   const t = useTranslations('pos');
   const { merchant } = useAuth();
 
   const [screen, setScreen] = useState<POSScreen>('pin');
+  const [saleError, setSaleError] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [tipAmount, setTipAmount] = useState(0);
@@ -35,7 +29,7 @@ export default function POSPage() {
   const [invoiceStatus, setInvoiceStatus] = useState<string>('pending');
   const [merchantName, setMerchantName] = useState('');
   const [posAuthenticated, setPosAuthenticated] = useState(false);
-  const esRef = useRef<EventSource | null>(null);
+  const stopWatching = useRef<(() => void) | null>(null);
 
   const loadProducts = useCallback(async () => {
     try {
@@ -72,23 +66,25 @@ export default function POSPage() {
   const handleCheckout = () => {
     if (cart.length === 0) return;
     setTipAmount(0);
+    setSaleError(false);
     setScreen('handoff');
   };
 
   const handleTipDone = async (tip: number) => {
     setTipAmount(tip);
-    const total = Math.round((cartTotal + tip) * 100) / 100;
-    const summary = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
+    const request = saleRequest(cart, tip);
+    if (!request) {
+      setSaleError(true);
+      setScreen('catalog');
+      return;
+    }
     try {
-      const resp = await api.createInvoice({
-        product_name: summary,
-        amount: total,
-        currency: cartCurrency,
-      });
+      const resp = await api.createInvoice(request);
       setInvoiceData(resp);
       setInvoiceStatus('pending');
       setScreen('qr');
     } catch {
+      setSaleError(true);
       setScreen('catalog');
     }
   };
@@ -96,31 +92,25 @@ export default function POSPage() {
   const handleCustomAmount = async (amount: number, currency: string, note: string) => {
     setTipAmount(0);
     setCart([{ productId: '__custom', name: note || t('customSale'), price: amount, currency, qty: 1 }]);
+    setSaleError(false);
     setScreen('handoff');
   };
 
   const startSSE = useCallback((invoiceId: string) => {
-    if (esRef.current) esRef.current.close();
-    const es = new EventSource(`${API_URL}/api/invoices/${invoiceId}/stream`, { withCredentials: true });
-    esRef.current = es;
-    es.addEventListener('status', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setInvoiceStatus(data.status);
-        if (data.status === 'detected' || data.status === 'confirmed' || data.status === 'expired') {
-          es.close();
-          if (data.status === 'confirmed' || data.status === 'detected') {
-            setTimeout(() => setScreen('receipt'), 800);
-          }
-        }
-      } catch { /* ignore */ }
+    stopWatching.current?.();
+    const stop = followInvoice(api.streamInvoice(invoiceId), ({ status }) => {
+      setInvoiceStatus(status);
+      if (status === 'confirmed') setScreen('receipt');
     });
-    es.onerror = () => {};
-    return () => { es.close(); esRef.current = null; };
+    stopWatching.current = stop;
+    return () => {
+      stop();
+      if (stopWatching.current === stop) stopWatching.current = null;
+    };
   }, []);
 
   const handleCancelQR = () => {
-    if (esRef.current) { esRef.current.close(); esRef.current = null; }
+    stopWatching.current?.();
     if (invoiceData) {
       api.cancelInvoice(invoiceData.invoice_id).catch(() => {});
     }
@@ -154,6 +144,7 @@ export default function POSPage() {
       )}
       {screen === 'catalog' && (
         <Catalog
+          saleError={saleError}
           products={products}
           cart={cart}
           setCart={setCart}
@@ -185,6 +176,7 @@ export default function POSPage() {
           invoice={invoiceData}
           status={invoiceStatus}
           onCancel={handleCancelQR}
+          onNewSale={handleNewSale}
           startSSE={startSSE}
           tipAmount={tipAmount}
         />

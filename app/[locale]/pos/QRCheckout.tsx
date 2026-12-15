@@ -10,6 +10,7 @@ interface QRCheckoutProps {
   invoice: CreateInvoiceResponse;
   status: string;
   onCancel: () => void;
+  onNewSale: () => void;
   startSSE: (invoiceId: string) => (() => void) | void;
   tipAmount: number;
 }
@@ -32,9 +33,11 @@ function useCountdown(expiresAt: string) {
   return { text, expired };
 }
 
-export function QRCheckout({ invoice, status, onCancel, startSSE, tipAmount }: QRCheckoutProps) {
+export function QRCheckout({ invoice, status, onCancel, onNewSale, startSSE, tipAmount }: QRCheckoutProps) {
   const t = useTranslations('pos.qr');
-  const { text: countdown, expired } = useCountdown(invoice.expires_at);
+  const { text: countdown, expired: timedOut } = useCountdown(invoice.expires_at);
+  const expired = status === 'expired' || (status === 'pending' && timedOut);
+  const closed = expired || status === 'refunded' || status === 'cancelled';
   const sym = currencySymbol(invoice.currency);
 
   useEffect(() => {
@@ -48,6 +51,7 @@ export function QRCheckout({ invoice, status, onCancel, startSSE, tipAmount }: Q
       case 'pending': return t('waitingPayment');
       case 'detected': return t('detected');
       case 'confirmed': return t('confirmed');
+      case 'underpaid': return t('partial');
       default: return status.toUpperCase();
     }
   })();
@@ -75,24 +79,18 @@ export function QRCheckout({ invoice, status, onCancel, startSSE, tipAmount }: Q
           <div className="pos-qr-zec">{invoice.price_zec.toFixed(6)} ZEC</div>
         </div>
 
-        <div className="pos-qr-code-wrap">
-          <QRCode data={invoice.zcash_uri} size={280} dense />
-        </div>
+        {status === 'pending' && !expired && (
+          <div className="pos-qr-code-wrap">
+            <QRCode data={invoice.zcash_uri} size={280} dense />
+          </div>
+        )}
 
-        <div className={`pos-qr-status ${statusClass}`}>
-          {status === 'detected' && (
-            <div className="pos-status-icon pos-pulse">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
-            </div>
-          )}
-          {status === 'confirmed' && (
-            <div className="pos-status-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
-            </div>
-          )}
+        <div role="status" className={`pos-qr-status ${statusClass}`}>
           <span>{statusLabel}</span>
         </div>
 
+        {status === 'detected' && <p className="pos-qr-hint">{t('confirming')}</p>}
+        {(closed || status === 'underpaid') && <button className="pos-cancel-btn" onClick={onNewSale}>{t('newSale')}</button>}
         {!expired && status === 'pending' && (
           <div className="pos-qr-timer">{countdown}</div>
         )}

@@ -34,7 +34,7 @@
   "canClosePage": "VOCÊ PODE FECHAR ESTA PÁGINA",
   "invoiceExpired": "FATURA EXPIRADA",
   "paymentDetected": "PAGAMENTO DETECTADO",
-  "paymentDetectedDesc": "Um pagamento foi detectado e está aguardando confirmação da rede. Esta página será atualizada automaticamente após a confirmação.",
+  "paymentDetectedDesc": "Aguardando a confirmação da rede. Não envie outro pagamento. Esta página será atualizada automaticamente.",
   "expiredRetry": "Sua janela de checkout expirou. Clique abaixo para obter uma nova taxa de câmbio ZEC e reiniciar a janela de pagamento de 15 minutos.",
   "partialExpired": "Um pagamento parcial de {amount} ZEC foi recebido. Insira seu endereço de reembolso abaixo para solicitar um reembolso ao comerciante.",
   "expiredMessage": "Esta fatura expirou. Por favor, crie um novo pedido.",
