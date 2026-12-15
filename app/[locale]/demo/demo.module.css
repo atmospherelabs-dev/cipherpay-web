@@ -1,0 +1,58 @@
+.main {
+  min-height: 100dvh;
+  background: var(--cp-bg);
+  padding: 18px 14px 32px;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 860px;
+  margin: 0 auto clamp(16px, 4vh, 60px);
+}
+.register {
+  max-width: 388px;
+  margin: 0 auto;
+  border-radius: 22px;
+  overflow: hidden;
+  color: #0f172a;
+  background: #f8fafc;
+  box-shadow: 0 16px 70px rgb(15 23 42 / 14%);
+}
+.banner {
+  padding: 13px;
+  text-align: center;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 13px;
+  font-weight: 700;
+}
+.register :global(.pos-keypad-screen) { min-height: auto; }
+.register :global(.pos-keypad-container) { padding: 18px 16px 24px; gap: 12px; }
+.register :global(.pos-keypad-display) { max-width: 100%; }
+.register :global(.pos-keypad-amount) { font-size: clamp(24px, 7vw, 36px); overflow-wrap: anywhere; }
+.register :global(.pos-checkout-btn) { white-space: normal; height: auto; min-height: 52px; }
+.sale {
+  padding: 26px 20px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #475569;
+  font-size: 12px;
+}
+.steps li { flex: 1; padding-block: 10px; border-bottom: 3px solid #cbd5e1; }
+.steps [aria-current] { border-color: #047857; color: #065f46; font-weight: 700; }
+.amount { margin: 48px auto 8px; font-size: 30px; font-weight: 700; }
+.sale p { margin: 24px auto 34px; color: #334155; }
+.reset { padding: 14px; cursor: pointer; color: #334155; text-decoration: underline; }

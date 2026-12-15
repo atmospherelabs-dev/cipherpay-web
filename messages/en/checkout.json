@@ -34,7 +34,7 @@
   "canClosePage": "YOU CAN CLOSE THIS PAGE",
   "invoiceExpired": "INVOICE EXPIRED",
   "paymentDetected": "PAYMENT DETECTED",
-  "paymentDetectedDesc": "A payment has been detected and is waiting for network confirmation. This page will update automatically once confirmed.",
+  "paymentDetectedDesc": "Waiting for network confirmation. Please do not send another payment. This page will update automatically.",
   "expiredRetry": "Your checkout window expired. Click below to get a fresh ZEC exchange rate and restart the 15-minute payment window.",
   "partialExpired": "A partial payment of {amount} ZEC was received. Enter your refund address below to request a refund from the merchant.",
   "expiredMessage": "This invoice has expired. Please create a new order.",

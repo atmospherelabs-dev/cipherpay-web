@@ -9,6 +9,8 @@
     "networkError": "Connection error. Try again."
   },
   "catalog": {
+    "unavailable": "No {currency} price",
+    "saleError": "Could not create an invoice. Review the cart and try again.",
     "lock": "LOCK",
     "all": "All",
     "favorites": "Favorites",
@@ -41,9 +43,15 @@
   "keypad": {
     "title": "Custom Amount",
     "notePlaceholder": "Note (optional)",
-    "charge": "CHARGE {amount}"
+    "charge": "CHARGE {amount}",
+    "back": "Go back",
+    "currency": "Sale currency",
+    "erase": "Delete last digit"
   },
   "qr": {
+    "confirming": "Waiting for network confirmation. Please do not send another payment.",
+    "partial": "Partial payment. Check the invoice in your dashboard.",
+    "newSale": "New sale",
     "waitingPayment": "WAITING FOR PAYMENT",
     "detected": "PAYMENT DETECTED",
     "confirmed": "CONFIRMED",
@@ -79,5 +87,19 @@
     "removed": "POS PIN removed",
     "failed": "Failed to save PIN",
     "openPos": "OPEN POS"
+  },
+  "demo": {
+    "try": "Try the register",
+    "start": "Set up my store",
+    "banner": "Practice only · No money moves",
+    "preview": "Preview",
+    "detected": "Detected",
+    "confirmed": "Confirmed",
+    "previewHelp": "In a real sale the customer would scan a payment code here. Try the next step without a wallet.",
+    "detectedHelp": "The network has seen the payment. Wait for confirmation before handing over the order. The customer should only pay once.",
+    "confirmedHelp": "In a real sale you would see a receipt here. This simulation created no payment or invoice.",
+    "simulate": "Simulate payment",
+    "confirm": "Simulate confirmation",
+    "reset": "Try another sale"
   }
 }

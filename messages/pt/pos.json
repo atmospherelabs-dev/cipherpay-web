@@ -9,6 +9,8 @@
     "networkError": "Erro de conexão. Tente novamente."
   },
   "catalog": {
+    "unavailable": "Sem preço em {currency}",
+    "saleError": "Não foi possível criar a fatura. Confira o carrinho e tente novamente.",
     "lock": "BLOQUEAR",
     "all": "Todos",
     "favorites": "Favoritos",
@@ -41,9 +43,15 @@
   "keypad": {
     "title": "Valor personalizado",
     "notePlaceholder": "Nota (opcional)",
-    "charge": "COBRAR {amount}"
+    "charge": "COBRAR {amount}",
+    "back": "Voltar",
+    "currency": "Moeda da venda",
+    "erase": "Apagar último dígito"
   },
   "qr": {
+    "confirming": "Aguardando confirmação da rede. Não envie outro pagamento.",
+    "partial": "Pagamento parcial. Confira a fatura no painel.",
+    "newSale": "Nova venda",
     "waitingPayment": "AGUARDANDO PAGAMENTO",
     "detected": "PAGAMENTO DETECTADO",
     "confirmed": "CONFIRMADO",
@@ -79,5 +87,19 @@
     "removed": "PIN do POS removido",
     "failed": "Erro ao salvar o PIN",
     "openPos": "ABRIR POS"
+  },
+  "demo": {
+    "try": "Testar o ponto de venda",
+    "start": "Configurar minha loja",
+    "banner": "Simulação · Nenhum dinheiro é transferido",
+    "preview": "Prévia",
+    "detected": "Detectado",
+    "confirmed": "Confirmado",
+    "previewHelp": "Em uma venda real, o cliente escanearia um código de pagamento aqui. Teste a próxima etapa sem carteira.",
+    "detectedHelp": "A rede detectou o pagamento. Aguarde a confirmação antes de entregar o pedido. O cliente só precisa pagar uma vez.",
+    "confirmedHelp": "Em uma venda real você veria o recibo aqui. Esta simulação não gerou pagamento nem fatura.",
+    "simulate": "Simular pagamento",
+    "confirm": "Simular confirmação",
+    "reset": "Testar outra venda"
   }
 }

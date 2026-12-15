@@ -7,10 +7,12 @@ import { currencySymbol, SUPPORTED_CURRENCIES } from '@/lib/currency';
 interface CustomKeypadProps {
   onSubmit: (amount: number, currency: string, note: string) => void;
   onBack: () => void;
+  practice?: boolean;
 }
 
-export function CustomKeypad({ onSubmit, onBack }: CustomKeypadProps) {
+export function CustomKeypad({ onSubmit, onBack, practice = false }: CustomKeypadProps) {
   const t = useTranslations('pos.keypad');
+  const demo = useTranslations('pos.demo');
   const [display, setDisplay] = useState('0');
   const [currency, setCurrency] = useState('EUR');
   const [note, setNote] = useState('');
@@ -18,6 +20,7 @@ export function CustomKeypad({ onSubmit, onBack }: CustomKeypadProps) {
 
   const handleDigit = (d: string) => {
     setDisplay(prev => {
+      if (prev.length >= 12) return prev;
       if (d === '.' && prev.includes('.')) return prev;
       const decimals = prev.split('.')[1];
       if (decimals && decimals.length >= 2) return prev;
@@ -45,7 +48,7 @@ export function CustomKeypad({ onSubmit, onBack }: CustomKeypadProps) {
     <div className="pos-keypad-screen">
       <div className="pos-keypad-container">
         <div className="pos-keypad-header">
-          <button className="pos-back-btn" onClick={onBack}>
+          <button aria-label={t('back')} className="pos-back-btn" onClick={onBack}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
             </svg>
@@ -60,6 +63,7 @@ export function CustomKeypad({ onSubmit, onBack }: CustomKeypadProps) {
 
         <div className="pos-keypad-currency">
           <select
+            aria-label={t('currency')}
             value={currency}
             onChange={e => setCurrency(e.target.value)}
             className="pos-currency-select"
@@ -83,7 +87,7 @@ export function CustomKeypad({ onSubmit, onBack }: CustomKeypadProps) {
           {keys.map((k, i) => {
             if (k === 'back') {
               return (
-                <button key={i} className="pos-numpad-key" onClick={handleBackspace} onDoubleClick={handleClear}>
+                <button key={i} aria-label={t('erase')} className="pos-numpad-key" onClick={handleBackspace} onDoubleClick={handleClear}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" />
                     <line x1="18" y1="9" x2="12" y2="15" />
@@ -105,7 +109,7 @@ export function CustomKeypad({ onSubmit, onBack }: CustomKeypadProps) {
           disabled={amount <= 0}
           onClick={handleSubmit}
         >
-          {t('charge', { amount: `${sym}${amount.toFixed(2)}` })}
+          {practice ? demo('preview') : t('charge', { amount: `${sym}${amount.toFixed(2)}` })}
         </button>
       </div>
     </div>

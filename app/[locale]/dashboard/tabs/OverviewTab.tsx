@@ -28,7 +28,6 @@ interface OverviewTabProps {
 function SetupChecklist({
   nameConfigured,
   emailConfigured,
-  webhookConfigured,
   setupDone,
   setupTotal,
   onGoSettings,
@@ -37,7 +36,6 @@ function SetupChecklist({
 }: {
   nameConfigured: boolean;
   emailConfigured: boolean;
-  webhookConfigured: boolean;
   setupDone: number;
   setupTotal: number;
   onGoSettings: () => void;
@@ -58,7 +56,7 @@ function SetupChecklist({
         <div className="dash-overview-setup-progress">
           <div className="dash-overview-setup-progress-bar" style={{ width: `${progress}%` }} />
         </div>
-        {!nameConfigured || !emailConfigured || !webhookConfigured ? (
+        {!nameConfigured || !emailConfigured ? (
           <p style={{ fontSize: 10, color: 'var(--cp-text-dim)', margin: '0 0 12px' }}>{t('setupIncomplete')}</p>
         ) : null}
         <div className="stat-row">
@@ -72,14 +70,6 @@ function SetupChecklist({
         <div className="stat-row">
           <span style={{ color: 'var(--cp-text-muted)' }}>{t('recoveryEmail')}</span>
           {emailConfigured ? (
-            <span style={{ color: 'var(--cp-green)', fontSize: 14, fontWeight: 700 }}>✓</span>
-          ) : (
-            <button onClick={onGoSettings} className="dash-setup-link">{tc('setUp')}</button>
-          )}
-        </div>
-        <div className="stat-row">
-          <span style={{ color: 'var(--cp-text-muted)' }}>{t('webhook')}</span>
-          {webhookConfigured ? (
             <span style={{ color: 'var(--cp-green)', fontSize: 14, fontWeight: 700 }}>✓</span>
           ) : (
             <button onClick={onGoSettings} className="dash-setup-link">{tc('setUp')}</button>
@@ -110,10 +100,9 @@ export const OverviewTab = memo(function OverviewTab({
     .sort((a, b) => new Date(a.event_date!).getTime() - new Date(b.event_date!).getTime())
     .slice(0, 3);
 
-  const webhookConfigured = !!merchant.webhook_url;
   const emailConfigured = merchant.has_recovery_email;
   const nameConfigured = !!merchant.name;
-  const setupSteps = [nameConfigured, emailConfigured, webhookConfigured];
+  const setupSteps = [nameConfigured, emailConfigured];
   const setupDone = setupSteps.filter(Boolean).length;
   const setupTotal = setupSteps.length;
   const setupComplete = setupDone === setupTotal;
@@ -188,20 +177,6 @@ export const OverviewTab = memo(function OverviewTab({
         </h1>
       </div>
 
-      {/* New merchants: setup + get started (full width) */}
-      {isNewMerchant && !setupComplete && (
-        <SetupChecklist
-          nameConfigured={nameConfigured}
-          emailConfigured={emailConfigured}
-          webhookConfigured={webhookConfigured}
-          setupDone={setupDone}
-          setupTotal={setupTotal}
-          onGoSettings={() => setTab('settings')}
-          t={t}
-          tc={tc}
-        />
-      )}
-
       {isNewMerchant && (
         <div className="panel dash-get-started-panel">
           <div className="panel-body" style={{ padding: '24px 20px', textAlign: 'center' }}>
@@ -211,13 +186,10 @@ export const OverviewTab = memo(function OverviewTab({
             <p style={{ fontSize: 11, color: 'var(--cp-text-dim)', margin: '0 0 16px', maxWidth: 420, marginInline: 'auto' }}>
               {t('getStartedDesc')}
             </p>
-            <button
-              onClick={() => navigateWithAction('links', 'create-link')}
-              className="btn-primary"
-              style={{ fontSize: 11 }}
-            >
-              {t('getStartedCta')}
-            </button>
+            <div className="dash-quick-actions-bar" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button onClick={() => setTab('pos')} className="btn">{t('openPos')}</button>
+              <button onClick={() => navigateWithAction('links', 'create-link')} className="btn-primary">{t('getStartedCta')}</button>
+            </div>
             <p style={{ fontSize: 10, color: 'var(--cp-text-dim)', margin: '16px 0 0' }}>
               {t('docsHelp')}{' '}
               <Link href="/docs/quickstart" style={{ color: 'var(--cp-cyan)', textDecoration: 'none' }}>
@@ -228,6 +200,19 @@ export const OverviewTab = memo(function OverviewTab({
         </div>
       )}
 
+      {/* Optional store details */}
+      {isNewMerchant && !setupComplete && (
+        <SetupChecklist
+          nameConfigured={nameConfigured}
+          emailConfigured={emailConfigured}
+          setupDone={setupDone}
+          setupTotal={setupTotal}
+          onGoSettings={() => setTab('settings')}
+          t={t}
+          tc={tc}
+        />
+      )}
+
       {/* Returning merchant layout */}
       {!isNewMerchant && (
         <div className="dash-overview-returning">
@@ -236,7 +221,6 @@ export const OverviewTab = memo(function OverviewTab({
               <SetupChecklist
                 nameConfigured={nameConfigured}
                 emailConfigured={emailConfigured}
-                webhookConfigured={webhookConfigured}
                 setupDone={setupDone}
                 setupTotal={setupTotal}
                 onGoSettings={() => setTab('settings')}

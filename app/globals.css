@@ -2917,6 +2917,10 @@ body {
   color: #0f172a;
 }
 
+.pos-product-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.pos-qr-hint { color: #475569; max-width: 32ch; text-align: center; line-height: 1.5; }
+.pos-cart-footer [role="alert"] { color: #b91c1c; font-size: 14px; }
+
 .pos-product-card:active {
   transform: scale(0.97);
   border-color: #06b2d4;
