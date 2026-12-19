@@ -62,9 +62,9 @@
 
   "s7Title": "Integraciones",
   "s7q1": "¿Necesito un desarrollador para integrar CipherPay?",
-  "s7a1": "No necesariamente. Si usas Shopify o WooCommerce, instala el plugin, ingresa tu clave API y listo — sin código. Para integraciones personalizadas, la API REST y los SDKs (TypeScript, Python) son sencillos. Una sola llamada API crea una factura y devuelve un enlace de pago.",
+  "s7a1": "No necesariamente. WooCommerce es un plugin: instálalo, ingresa tu clave API y listo. Shopify toma unos 15 minutos sin código: creas una app privada de Shopify para tu tienda y la conectas desde el panel de CipherPay, que despliega el botón de pago por ti. Para integraciones personalizadas, la API REST y los SDKs (TypeScript, Python) son sencillos. Una sola llamada API crea una factura y devuelve un enlace de pago.",
   "s7q2": "¿CipherPay funciona con Shopify?",
-  "s7a2": "Sí. Instala la app CipherPay Shopify, agrega tu clave API en la configuración y ZEC aparece como opción de pago en el checkout. Los pedidos se marcan automáticamente como pagados cuando el pago blindado se confirma. Consulta la documentación para instrucciones de configuración.",
+  "s7a2": "Sí. CipherPay no está en la Shopify App Store. Cada tienda crea su propia app privada de Shopify y la conecta en el panel de CipherPay (Ajustes → Integraciones → Shopify), que despliega el botón de pago de CipherPay en esa app. Los clientes eligen \"Pay with Zcash (ZEC)\" en el checkout y pagan desde la página de agradecimiento. Los pedidos se marcan automáticamente como pagados cuando el pago blindado se confirma. Consulta la documentación de Shopify para la configuración paso a paso.",
   "s7q3": "¿CipherPay funciona con WooCommerce?",
   "s7a3": "Sí. Instala el plugin CipherPay WooCommerce, configura tu clave API en WooCommerce > Ajustes > Pagos, y tu tienda WordPress acepta ZEC. El plugin maneja la creación de facturas, detección de pagos y actualización de estado de pedidos automáticamente.",
   "s7q4": "¿Qué es MCP y cómo funciona?",

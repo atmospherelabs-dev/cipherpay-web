@@ -62,9 +62,9 @@
 
   "s7Title": "Integrações",
   "s7q1": "Preciso de um desenvolvedor para integrar o CipherPay?",
-  "s7a1": "Não necessariamente. Se você usa Shopify ou WooCommerce, instale o plugin, insira sua chave de API e pronto — sem código. Para integrações customizadas, a API REST e os SDKs (TypeScript, Python) são diretos. Uma única chamada de API cria uma fatura e retorna um link de pagamento.",
+  "s7a1": "Não necessariamente. WooCommerce é um plugin: instale, insira sua chave de API e pronto. Shopify leva cerca de 15 minutos sem código: você cria um app privado do Shopify para sua loja e o conecta pelo painel da CipherPay, que implanta o botão de pagamento para você. Para integrações customizadas, a API REST e os SDKs (TypeScript, Python) são diretos. Uma única chamada de API cria uma fatura e retorna um link de pagamento.",
   "s7q2": "O CipherPay funciona com Shopify?",
-  "s7a2": "Sim. Instale o app CipherPay Shopify, adicione sua chave de API nas configurações e o ZEC aparece como opção de pagamento no checkout. Os pedidos são automaticamente marcados como pagos quando o pagamento blindado é confirmado. Veja a documentação para instruções de configuração.",
+  "s7a2": "Sim. A CipherPay não está na Shopify App Store. Cada loja cria seu próprio app privado do Shopify e o conecta no painel da CipherPay (Configurações → Integrações → Shopify), que implanta o botão de pagamento da CipherPay nesse app. Os clientes escolhem \"Pay with Zcash (ZEC)\" no checkout e pagam na página de agradecimento. Os pedidos são automaticamente marcados como pagos quando o pagamento blindado é confirmado. Veja a documentação do Shopify para a configuração passo a passo.",
   "s7q3": "O CipherPay funciona com WooCommerce?",
   "s7a3": "Sim. Instale o plugin CipherPay WooCommerce, configure sua chave de API em WooCommerce > Configurações > Pagamentos, e sua loja WordPress aceita ZEC. O plugin cuida da criação de faturas, detecção de pagamentos e atualização de status do pedido automaticamente.",
   "s7q4": "O que é MCP e como funciona?",

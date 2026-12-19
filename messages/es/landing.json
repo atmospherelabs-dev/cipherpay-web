@@ -64,7 +64,7 @@
   "intWidget": "WIDGET JS",
   "intWidgetDesc": "Agrega una etiqueta script en cualquier página. Una línea para agregar pagos ZEC a cualquier sitio.",
   "intShopify": "SHOPIFY",
-  "intShopifyDesc": "Instala la app, agrega tu clave API. Acepta ZEC en tu tienda Shopify en minutos.",
+  "intShopifyDesc": "Crea una app privada de Shopify y conéctala desde tu panel. Sin código, unos 15 minutos.",
   "intWoo": "WOOCOMMERCE",
   "intWooDesc": "Instala el plugin, ingresa tu clave API. Tu tienda WordPress acepta ZEC.",
   "intMcp": "MCP (CLAUDE CODE / OPENCLAW)",

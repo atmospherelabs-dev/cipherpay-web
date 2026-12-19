@@ -64,7 +64,7 @@
   "intWidget": "JS WIDGET",
   "intWidgetDesc": "Drop a script tag on any page. One line to add ZEC payments to any website.",
   "intShopify": "SHOPIFY",
-  "intShopifyDesc": "Install the app, add your API key. Accept ZEC on your Shopify store in minutes.",
+  "intShopifyDesc": "Create a private Shopify app and connect it from your dashboard. No code, about 15 minutes.",
   "intWoo": "WOOCOMMERCE",
   "intWooDesc": "Install the plugin, enter your API key. Your WordPress store accepts ZEC.",
   "intMcp": "MCP (CLAUDE CODE / OPENCLAW)",

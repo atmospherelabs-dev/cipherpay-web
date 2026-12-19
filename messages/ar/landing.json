@@ -64,7 +64,7 @@
   "intWidget": "أداة JS",
   "intWidgetDesc": "أضف وسم script في أي صفحة. سطر واحد لإضافة مدفوعات ZEC إلى أي موقع.",
   "intShopify": "SHOPIFY",
-  "intShopifyDesc": "ثبّت التطبيق، أضف مفتاح API الخاص بك. اقبل ZEC في متجر Shopify الخاص بك في دقائق.",
+  "intShopifyDesc": "أنشئ تطبيق Shopify خاصاً واربطه من لوحة التحكم. بدون كود، نحو 15 دقيقة.",
   "intWoo": "WOOCOMMERCE",
   "intWooDesc": "ثبّت الإضافة، أدخل مفتاح API الخاص بك. متجر WordPress الخاص بك يقبل ZEC.",
   "intMcp": "MCP (CLAUDE CODE / OPENCLAW)",
