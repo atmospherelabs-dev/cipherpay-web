@@ -14,6 +14,12 @@ export default function ShopifySection() {
         Estimated setup time: <Strong>15 minutes</Strong>. You need a CipherPay account, Shopify admin access, and a free Shopify Partner account to create your private app.
       </Callout>
 
+      <Callout type="warning">
+        CipherPay is not on the Shopify App Store, and there is no one-click install. Every store creates its own private app (step 1) and connects it from
+        the <Strong>CipherPay dashboard</Strong> (step 3). The store-domain form at <Code>connect.cipherpay.app</Code> is only for stores that already use the
+        original shared CipherPay app; new stores should follow the steps below.
+      </Callout>
+
       <SectionTitle>How the app works</SectionTitle>
       <Paragraph>
         When a customer selects &quot;Pay with Zcash (ZEC)&quot; at checkout, the app:
@@ -37,7 +43,7 @@ export default function ShopifySection() {
           />
         </div>
         <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', padding: '8px 12px', background: 'var(--cp-bg)' }}>
-          Full setup walkthrough — install, configure, and test a payment in under 5 minutes.
+          Setup walkthrough video. If anything in it differs from the written steps below, follow the written steps.
         </div>
       </div>
 
@@ -56,7 +62,7 @@ export default function ShopifySection() {
         </div>
         <Paragraph>
           Copy the app&apos;s Client ID and Client Secret from <Strong>Settings &rarr; Credentials</Strong>. Both must come from the same app; a secret from another app makes the install fail with &quot;Client Secret does not match this app&quot;.
-          Then create a service account (app <Strong>Settings &rarr; App CLI automation token &rarr; Manage &rarr; Add service account</Strong>, with <Strong>App development</Strong> access to this app) and copy its token in the same Dev Dashboard and copy its token. An existing App automation token (<Code>atkn_...</Code>) also works.
+          Then create a service account (app <Strong>Settings &rarr; App CLI automation token &rarr; Manage &rarr; Add service account</Strong>, with <Strong>App development</Strong> access to this app) and copy its token. An existing App automation token (<Code>atkn_...</Code>) also works.
           CipherPay uses these to securely deploy the checkout block to your private app. The service account token is used once and is not stored.
         </Paragraph>
       </Step>

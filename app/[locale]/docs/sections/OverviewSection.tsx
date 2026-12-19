@@ -5,7 +5,7 @@ import { Code, Callout, SectionDivider, Paragraph, SectionTitle, Strong } from '
 import type { DocSectionId } from '@/lib/docs-sections';
 
 const USE_CASES: { title: string; bestFor: string; time: string; link: DocSectionId }[] = [
-  { title: 'Shopify store', bestFor: 'Shopify merchants — install an app, no code', time: '~10 min', link: 'shopify' },
+  { title: 'Shopify store', bestFor: 'Shopify merchants — create a private app, no code', time: '~15 min', link: 'shopify' },
   { title: 'WooCommerce store', bestFor: 'WordPress merchants — install a plugin, no code', time: '~10 min', link: 'woocommerce' },
   { title: 'Custom website or app', bestFor: 'Developers integrating via REST API', time: '~30 min', link: 'custom' },
   { title: 'Product pages (no-code)', bestFor: 'Sell a few items — create a product, share a link', time: '~5 min', link: 'products' },
