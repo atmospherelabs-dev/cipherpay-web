@@ -1,0 +1,69 @@
+# Paths that need a maintainer's review: agent instruction files, content
+# that language models read, and security-critical code. See "Untrusted
+# content" in AGENTS.md. Keep this list in step with PATTERNS in
+# .github/workflows/sensitive-paths.yml.
+
+# Agent instruction files, wherever they appear.
+AGENTS.md                                    @Kenbak
+AGENTS.override.md                           @Kenbak
+CLAUDE.md                                    @Kenbak
+.cursor/                                     @Kenbak
+.cursorrules                                 @Kenbak
+.claude/                                     @Kenbak
+.agents/                                     @Kenbak
+SKILL.md                                     @Kenbak
+/.github/copilot-instructions.md             @Kenbak
+
+# This policy's own enforcement.
+/.github/CODEOWNERS                          @Kenbak
+/.github/workflows/sensitive-paths.yml       @Kenbak
+
+# Checkout served to customers.
+/app/*/pay/                                  @Kenbak
+/app/*/buy/                                  @Kenbak
+/app/*/link/                                 @Kenbak
+/app/*/donate/                               @Kenbak
+/app/*/pos/                                  @Kenbak
+/app/*/ledger/                               @Kenbak
+/components/CrosschainCheckout.tsx           @Kenbak
+/components/PaymentAssetSelector.tsx         @Kenbak
+/components/QRCode.tsx                       @Kenbak
+/hooks/usePaymentWallet.ts                   @Kenbak
+/lib/solana-payment.ts                       @Kenbak
+/lib/crosschain.ts                           @Kenbak
+/lib/currency.ts                             @Kenbak
+/lib/checkout-access.ts                      @Kenbak
+/lib/validation.ts                           @Kenbak
+/public/embed.js                             @Kenbak
+/public/sw.js                                @Kenbak
+/app/api/rpc/                                @Kenbak
+
+# Authentication, keys and API access.
+/contexts/AuthContext.tsx                    @Kenbak
+/lib/api.ts                                  @Kenbak
+/lib/server-api.ts                           @Kenbak
+/lib/staging-auth.ts                         @Kenbak
+/lib/config.ts                               @Kenbak
+/middleware.ts                               @Kenbak
+/next.config.ts                              @Kenbak
+/app/api/staging/                            @Kenbak
+/app/api/shopify/                            @Kenbak
+/app/*/dashboard/login/                      @Kenbak
+/app/*/dashboard/recover/                    @Kenbak
+/app/*/dashboard/register/                   @Kenbak
+/app/*/admin/                                @Kenbak
+
+# Refunds, cash-out, webhook and x402 settings.
+/app/*/dashboard/components/RefundModal.tsx  @Kenbak
+/app/*/dashboard/tabs/CashOutTab.tsx         @Kenbak
+/app/*/dashboard/tabs/SettingsTab.tsx        @Kenbak
+/app/*/dashboard/tabs/WebhooksTab.tsx        @Kenbak
+/app/*/dashboard/tabs/X402Tab.tsx            @Kenbak
+
+# Docs, including the MCP and x402 guides, that developers and models read.
+/app/*/docs/                                 @Kenbak
+/lib/docs-sections.ts                        @Kenbak
+
+# Deploy and CI.
+/scripts/deploy-staging.mjs                  @Kenbak
+/.github/workflows/                          @Kenbak

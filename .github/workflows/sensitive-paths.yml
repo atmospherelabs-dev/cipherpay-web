@@ -1,0 +1,138 @@
+name: Sensitive paths
+
+# Agent instruction files, content that language models read and
+# security-critical code need a maintainer's review when someone outside the
+# project changes them. See "Untrusted content" in AGENTS.md. Keep PATTERNS
+# below in step with .github/CODEOWNERS.
+#
+# pull_request_target runs this file from the base branch, so a pull request
+# cannot change its own check, and it also runs for pull requests from forks.
+# The job never checks out or runs PR code, uses no secrets, has a read-only
+# token, and reads PR data only through environment variables.
+
+on:
+  pull_request_target:
+
+concurrency:
+  group: sensitive-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  sensitive-paths:
+    name: Sensitive paths need maintainer review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_FILE_COUNT: ${{ github.event.pull_request.changed_files }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          set -euo pipefail
+
+          case "$ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR)
+              echo "Author $AUTHOR is a maintainer ($ASSOCIATION); nothing to check."
+              exit 0
+              ;;
+          esac
+
+          # Bash glob patterns, matched case-insensitively against the whole
+          # path. `*` also matches `/`, so `dir/*` covers the whole tree.
+          PATTERNS=(
+            # Agent instruction files, wherever they appear.
+            'AGENTS.md' '*/AGENTS.md'
+            'AGENTS.override.md' '*/AGENTS.override.md'
+            'CLAUDE.md' '*/CLAUDE.md'
+            '.cursor/*' '*/.cursor/*' '.cursorrules' '*/.cursorrules'
+            '.claude/*' '*/.claude/*'
+            '.agents/*' '*/.agents/*'
+            'SKILL.md' '*/SKILL.md'
+            '.github/copilot-instructions.md'
+            # This policy's own enforcement.
+            '.github/CODEOWNERS'
+            '.github/workflows/sensitive-paths.yml'
+            # Checkout served to customers.
+            'app/*/pay/*' 'app/*/buy/*' 'app/*/link/*' 'app/*/donate/*'
+            'app/*/pos/*' 'app/*/ledger/*' 'components/CrosschainCheckout.tsx'
+            'components/PaymentAssetSelector.tsx' 'components/QRCode.tsx'
+            'hooks/usePaymentWallet.ts' 'lib/solana-payment.ts'
+            'lib/crosschain.ts' 'lib/currency.ts' 'lib/checkout-access.ts'
+            'lib/validation.ts' 'public/embed.js' 'public/sw.js'
+            'app/api/rpc/*'
+            # Authentication, keys and API access.
+            'contexts/AuthContext.tsx' 'lib/api.ts' 'lib/server-api.ts'
+            'lib/staging-auth.ts' 'lib/config.ts' 'middleware.ts'
+            'next.config.ts' 'app/api/staging/*' 'app/api/shopify/*'
+            'app/*/dashboard/login/*' 'app/*/dashboard/recover/*'
+            'app/*/dashboard/register/*' 'app/*/admin/*'
+            # Refunds, cash-out, webhook and x402 settings.
+            'app/*/dashboard/components/RefundModal.tsx'
+            'app/*/dashboard/tabs/CashOutTab.tsx'
+            'app/*/dashboard/tabs/SettingsTab.tsx'
+            'app/*/dashboard/tabs/WebhooksTab.tsx'
+            'app/*/dashboard/tabs/X402Tab.tsx'
+            # Docs, including the MCP and x402 guides, that developers and models read.
+            'app/*/docs/*' 'lib/docs-sections.ts'
+            # Deploy and CI.
+            'scripts/deploy-staging.mjs' '.github/workflows/*'
+          )
+
+          # One line per changed file: new path, tab, old path (set for
+          # renames, so moving a file out of a sensitive path still counts).
+          # @tsv escapes tabs and newlines inside names.
+          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$RUNNER_TEMP/files.tsv"
+
+          # The files API stops at 3000 entries. Fail closed if the list is
+          # shorter than the PR.
+          listed=$(wc -l < "$RUNNER_TEMP/files.tsv")
+          if (( listed < PR_FILE_COUNT )); then
+            echo "::error::Could only list $listed of $PR_FILE_COUNT changed files, so sensitive paths cannot be ruled out. A maintainer must review this PR."
+            exit 1
+          fi
+
+          shopt -s nocasematch
+          hits=()
+          while IFS=$'\t' read -r filename previous; do
+            for path in "$filename" "$previous"; do
+              [[ -n "$path" ]] || continue
+              for pattern in "${PATTERNS[@]}"; do
+                # shellcheck disable=SC2053 # glob match against the pattern is intended
+                if [[ "$path" == $pattern ]]; then
+                  hits+=("$path")
+                  break
+                fi
+              done
+            done
+          done < "$RUNNER_TEMP/files.tsv"
+
+          if (( ${#hits[@]} == 0 )); then
+            echo "No sensitive paths changed."
+            exit 0
+          fi
+
+          {
+            echo "### Maintainer review required"
+            echo
+            echo "This PR from $AUTHOR ($ASSOCIATION) changes agent instructions, content that language models read, or security-critical code:"
+            echo
+            # shellcheck disable=SC2016 # literal backticks for Markdown
+            printf -- '- `%s`\n' "${hits[@]}" | sort -u
+            echo
+            echo "See \"Untrusted content\" in AGENTS.md and CONTRIBUTING.md. A maintainer must review these changes; they are never merged automatically."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          printf '%s\n' "${hits[@]}" | sort -u | while IFS= read -r path; do
+            echo "::error file=$path::Changes to $path from a non-maintainer need maintainer review."
+          done
+          echo "This PR changes sensitive paths and needs a maintainer's review. See AGENTS.md (Untrusted content) and CONTRIBUTING.md."
+          exit 1
