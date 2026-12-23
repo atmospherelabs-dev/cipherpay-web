@@ -35,7 +35,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/:locale/dashboard',
+        // Ticket scanning in Events needs the camera; the header is set on whichever page was loaded.
+        source: '/:locale/dashboard/:path*',
         headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }],
       },
     ];

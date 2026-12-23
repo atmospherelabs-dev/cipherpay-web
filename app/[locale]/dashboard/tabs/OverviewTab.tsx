@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { MerchantInfo, Invoice, Product, BillingSummary, ZecRates, EventSummary } from '@/lib/api';
 import { zecToFiat, fiatLabel } from '@/lib/currency';
-import type { Tab } from '../components/DashboardSidebar';
+import type { Tab } from '../routes';
 import type { TabAction, TabNavigateOptions } from '../DashboardClient';
 import { ZecMapPrompt } from '@/components/ZecMapPrompt';
 

@@ -5,18 +5,16 @@ import { useTranslations } from 'next-intl';
 import { api, type WebhookDelivery } from '@/lib/api';
 
 interface WebhooksTabProps {
-  initialDeliveries: WebhookDelivery[];
-  initialTotal: number;
   hasWebhookUrl: boolean;
   onGoToSettings: () => void;
 }
 
-export function WebhooksTab({ initialDeliveries, initialTotal, hasWebhookUrl, onGoToSettings }: WebhooksTabProps) {
+export function WebhooksTab({ hasWebhookUrl, onGoToSettings }: WebhooksTabProps) {
   const t = useTranslations('dashboard.webhooks');
   const [filter, setFilter] = useState<string>('all');
   const [page, setPage] = useState(0);
-  const [deliveries, setDeliveries] = useState(initialDeliveries);
-  const [total, setTotal] = useState(initialTotal);
+  const [deliveries, setDeliveries] = useState<WebhookDelivery[]>([]);
+  const [total, setTotal] = useState(0);
   const [retrying, setRetrying] = useState<string | null>(null);
   const pageSize = 50;
 
