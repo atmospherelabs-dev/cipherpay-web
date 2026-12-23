@@ -1,5 +1,5 @@
 /* Signed-in dashboard and its login, register and recover pages. Everything is scoped
-   to .dash so checkout, POS, docs and admin keep their own look. */
+   to .dash so checkout, docs and admin keep their own look. The POS builds on it. */
 
 .dash {
   --cp-text-muted: #a0a0aa;

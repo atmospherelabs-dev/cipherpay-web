@@ -6,7 +6,8 @@
     "locked": "محاولات كثيرة. مقفل لمدة 30 ثانية.",
     "notConfigured": "لم يتم إعداد رمز PIN.",
     "openSettings": "إعداد من لوحة التحكم",
-    "networkError": "خطأ في الاتصال. حاول مرة أخرى."
+    "networkError": "خطأ في الاتصال. حاول مرة أخرى.",
+    "delete": "حذف"
   },
   "catalog": {
     "lock": "قفل",
@@ -15,51 +16,80 @@
     "noProducts": "لا توجد منتجات. أضف منتجات من لوحة التحكم.",
     "currentSale": "البيع الحالي",
     "emptyCart": "انقر على منتج لإضافته",
-    "addItems": "أضف منتجات",
+    "addItems": "أضف منتجات للتحصيل",
     "charge": "تحصيل {amount}",
     "customAmount": "مبلغ مخصص",
-    "clearCart": "مسح السلة",
+    "clearCart": "مسح",
     "favorite": "إضافة إلى المفضلة",
-    "unfavorite": "إزالة من المفضلة"
+    "unfavorite": "إزالة من المفضلة",
+    "items": "المنتجات: {count}",
+    "less": "إنقاص واحد: {name}",
+    "more": "زيادة واحد: {name}",
+    "loading": "جارٍ تحميل المنتجات…",
+    "loadFailed": "تعذّر تحميل المنتجات.",
+    "retry": "إعادة المحاولة",
+    "otherCurrency": "لا يوجد سعر لـ {name} بعملة {currency}. تستخدم كل عملية بيع عملة واحدة، لذا حصّله على حدة.",
+    "saleWaiting": "بانتظار التأكيد",
+    "saleConfirmed": "مؤكد"
   },
   "handoff": {
     "title": "سلّم الجهاز للعميل",
-    "subtitle": "سيختار العميل الإكرامية",
-    "ready": "جاهز",
+    "subtitle": "يختار الإكرامية ثم يدفع",
+    "ready": "المتابعة الآن",
     "cancel": "إلغاء"
   },
   "tip": {
     "addTip": "إضافة إكرامية؟",
     "subtotal": "المجموع الفرعي",
-    "custom": "مخصص",
+    "custom": "مبلغ آخر",
     "noTip": "بدون إكرامية",
     "total": "المجموع",
     "continue": "متابعة",
-    "creating": "جاري الإنشاء...",
-    "cancel": "إلغاء"
+    "creating": "جارٍ إنشاء الدفعة…",
+    "cancel": "إلغاء",
+    "customLabel": "الإكرامية ({symbol})",
+    "tip": "الإكرامية",
+    "failed": "تعذّر إنشاء الدفعة. تحقق من الاتصال وحاول مرة أخرى."
   },
   "keypad": {
     "title": "مبلغ مخصص",
     "notePlaceholder": "ملاحظة (اختياري)",
-    "charge": "تحصيل {amount}"
+    "charge": "تحصيل {amount}",
+    "add": "إضافة {amount} إلى البيع",
+    "currency": "العملة",
+    "back": "رجوع",
+    "delete": "حذف"
   },
   "qr": {
-    "waitingPayment": "في انتظار الدفع",
-    "detected": "تم اكتشاف الدفع",
-    "confirmed": "تم التأكيد",
-    "expired": "منتهي الصلاحية",
+    "detected": "تم رصد الدفعة",
+    "expired": "انتهت صلاحية هذا الرمز",
     "includesTip": "يشمل إكرامية {amount}",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء الدفعة",
+    "detectedHint": "بانتظار تأكيد الشبكة. يستغرق ذلك عادةً دقيقة أو دقيقتين.",
+    "expiredHint": "لم يُرصد أي دفع. أنشئ رمزاً جديداً بسعر ZEC الحالي.",
+    "expiredPartial": "تم استلام جزء من المبلغ. راجع هذه الدفعة في لوحة التحكم.",
+    "partial": "وصل جزء من المبلغ. المتبقي {amount}.",
+    "newCode": "رمز جديد",
+    "back": "العودة إلى البيع",
+    "failed": "تعذّر إنشاء الدفعة. تحقق من الاتصال وحاول مرة أخرى.",
+    "stepWaiting": "امسح وادفع",
+    "stepDetected": "مُكتشف",
+    "stepConfirmed": "مؤكد",
+    "stepConfirmedHint": "يمكنك تسليم البضاعة",
+    "nextSale": "بدء البيع التالي",
+    "nextSaleHint": "تبقى هذه الدفعة ظاهرة حتى يتم تأكيدها."
   },
   "receipt": {
-    "paymentReceived": "تم استلام الدفع",
+    "paymentReceived": "تم تأكيد الدفعة",
     "subtotal": "المجموع الفرعي",
     "tip": "الإكرامية",
     "total": "المجموع",
     "invoice": "الفاتورة",
     "print": "طباعة",
     "newSale": "بيع جديد",
-    "autoReturn": "بيع جديد خلال {seconds} ثانية"
+    "autoReturn": "بيع جديد خلال {seconds} ثانية",
+    "handOver": "يمكنك تسليم البضاعة.",
+    "time": "الوقت"
   },
   "settings": {
     "title": "رمز PIN لنقاط البيع",

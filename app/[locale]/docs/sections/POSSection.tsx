@@ -17,12 +17,14 @@ export default function POSSection() {
         It&apos;s designed for tablets and phones at the counter: no sidebar, no navigation, just a product grid, cart, and payment screen.
       </Paragraph>
       <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.2, marginBottom: 20 }}>
-        • <Strong>Split-screen layout</Strong>: product catalog on the left, live cart on the right<br />
+        • <Strong>Split-screen layout</Strong>: products next to the current sale; on a phone, tap the bar at the bottom to open the sale and change quantities<br />
         • <Strong>Category tabs</Strong>: group products by category using the metadata field<br />
         • <Strong>Favorites</Strong>: star frequently sold items for quick access<br />
-        • <Strong>Custom amount</Strong>: enter a one-off amount with a large numeric keypad<br />
+        • <Strong>Custom amount</Strong>: charge a one-off amount, or add it to the current sale<br />
+        • <Strong>One currency per sale</Strong>: once a sale has started, products use their price in that currency; products without one have to be rung up separately<br />
         • <Strong>Tipping</Strong>: 10%, 15%, 20%, custom, or no tip — added before payment<br />
         • <Strong>Fullscreen QR</Strong>: large, high-contrast QR code with real-time status<br />
+        • <Strong>Light and dark</Strong>: switch with the button in the header<br />
         • <Strong>Receipt screen</Strong>: print-ready receipt with auto-reset for the next customer
       </div>
 
@@ -95,12 +97,16 @@ export default function POSSection() {
           When ready, tap <Strong>Charge</Strong>. Choose a tip amount (or skip). A fullscreen QR code appears.
           The customer scans and pays. The screen shows <Strong>Detected</Strong> (mempool, ~5-10 seconds) then <Strong>Confirmed</Strong> (usually within a couple of minutes). Hand over goods at Confirmed.
         </Paragraph>
+        <Paragraph>
+          While a payment is confirming you can tap <Strong>Start next sale</Strong>. The earlier payment stays at the top of the register and turns to Confirmed when it is safe to hand over the goods.
+          If a code expires before the customer pays, tap <Strong>New code</Strong>.
+        </Paragraph>
       </Step>
 
       <Step n={5} title="Receipt and next customer">
         <Paragraph>
-          After payment, a receipt screen appears with the amount, ZEC equivalent, and invoice code.
-          Tap <Strong>Print</Strong> to print via a connected receipt printer, or tap <Strong>New Sale</Strong> to start over.
+          Once the payment is confirmed, a receipt screen appears with the amount, ZEC equivalent, and invoice code.
+          Tap <Strong>Print</Strong> to print via a connected receipt printer, or tap <Strong>New sale</Strong> to start over.
           The screen auto-resets after 10 seconds of inactivity.
         </Paragraph>
       </Step>

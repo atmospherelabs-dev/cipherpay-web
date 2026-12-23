@@ -3,104 +3,98 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { QRCode } from '@/components/QRCode';
-import { currencySymbol } from '@/lib/currency';
-import type { CreateInvoiceResponse } from '@/lib/api';
+import { money } from './money';
+import type { Sale } from './page';
 
 interface QRCheckoutProps {
-  invoice: CreateInvoiceResponse;
-  status: string;
+  sale: Sale;
   onCancel: () => void;
-  startSSE: (invoiceId: string) => (() => void) | void;
-  tipAmount: number;
+  onNewCode: () => Promise<boolean>;
+  onNextSale: () => void;
 }
 
-function useCountdown(expiresAt: string) {
-  const [text, setText] = useState('');
-  const [expired, setExpired] = useState(false);
+function useSecondsLeft(expiresAt: string) {
+  const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
-    const update = () => {
-      const diff = new Date(expiresAt).getTime() - Date.now();
-      if (diff <= 0) { setExpired(true); setText('EXPIRED'); return; }
-      const m = Math.floor(diff / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
-      setText(`${m}:${s.toString().padStart(2, '0')}`);
-    };
+    const update = () => setLeft(Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000)));
     update();
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
   }, [expiresAt]);
-  return { text, expired };
+  return left;
 }
 
-export function QRCheckout({ invoice, status, onCancel, startSSE, tipAmount }: QRCheckoutProps) {
+export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckoutProps) {
   const t = useTranslations('pos.qr');
-  const { text: countdown, expired } = useCountdown(invoice.expires_at);
-  const sym = currencySymbol(invoice.currency);
+  const { invoice, status, tip, receivedZatoshis } = sale;
+  const left = useSecondsLeft(invoice.expires_at);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    const cleanup = startSSE(invoice.invoice_id);
-    return () => { if (typeof cleanup === 'function') cleanup(); };
-  }, [invoice.invoice_id, startSSE]);
+  const detected = status === 'detected';
+  const partial = receivedZatoshis > 0 && !detected;
+  const expired = !detected && (status === 'expired' || left === 0);
+  const dueZatoshis = Math.round(invoice.price_zec * 1e8) - (partial ? receivedZatoshis : 0);
+  const dueZec = (dueZatoshis / 1e8).toFixed(8);
 
-  const statusLabel = (() => {
-    if (expired) return t('expired');
-    switch (status) {
-      case 'pending': return t('waitingPayment');
-      case 'detected': return t('detected');
-      case 'confirmed': return t('confirmed');
-      default: return status.toUpperCase();
+  const handleNewCode = async () => {
+    setBusy(true);
+    setFailed(false);
+    if (!await onNewCode()) {
+      setFailed(true);
+      setBusy(false);
     }
-  })();
-
-  const statusClass = (() => {
-    if (expired) return 'pos-status-expired';
-    switch (status) {
-      case 'pending': return 'pos-status-pending';
-      case 'detected': return 'pos-status-detected';
-      case 'confirmed': return 'pos-status-confirmed';
-      default: return '';
-    }
-  })();
+  };
 
   return (
-    <div className="pos-qr-screen">
-      <div className="pos-qr-container">
-        <div className="pos-qr-amounts">
-          <div className="pos-qr-fiat">
-            {sym}{invoice.amount.toFixed(2)} <span className="pos-qr-currency">{invoice.currency}</span>
+    <div className="pos-center">
+      <div className="pos-panel pos-panel-text">
+        <div>
+          <div className="pos-amount">{money(invoice.amount, invoice.currency)}</div>
+          <div className="mono muted">{'\u2066'}{dueZec} ZEC{'\u2069'}</div>
+          {tip > 0 && <div className="muted">{t('includesTip', { amount: money(tip, invoice.currency) })}</div>}
+        </div>
+
+        {expired ? (
+          <div className="pos-state" role="alert">
+            <h1>{t('expired')}</h1>
+            <p className="muted">{partial ? t('expiredPartial') : t('expiredHint')}</p>
           </div>
-          {tipAmount > 0 && (
-            <div className="pos-qr-tip">{t('includesTip', { amount: `${sym}${tipAmount.toFixed(2)}` })}</div>
-          )}
-          <div className="pos-qr-zec">{invoice.price_zec.toFixed(6)} ZEC</div>
-        </div>
-
-        <div className="pos-qr-code-wrap">
-          <QRCode data={invoice.zcash_uri} size={280} dense />
-        </div>
-
-        <div className={`pos-qr-status ${statusClass}`}>
-          {status === 'detected' && (
-            <div className="pos-status-icon pos-pulse">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
+        ) : detected ? (
+          <div className="pos-state" role="status">
+            <span className="pos-spinner" aria-hidden="true" />
+            <h1>{t('detected')}</h1>
+            <p className="muted">{t('detectedHint')}</p>
+          </div>
+        ) : (
+          <>
+            {partial && <p className="pos-notice" role="status">{t('partial', { amount: `\u2066${dueZec} ZEC\u2069` })}</p>}
+            <div className="pos-qr">
+              <QRCode data={partial ? `zcash:${invoice.payment_address}?amount=${dueZec}` : invoice.zcash_uri} size={280} dense />
             </div>
-          )}
-          {status === 'confirmed' && (
-            <div className="pos-status-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
-            </div>
-          )}
-          <span>{statusLabel}</span>
-        </div>
-
-        {!expired && status === 'pending' && (
-          <div className="pos-qr-timer">{countdown}</div>
+          </>
         )}
 
-        {status === 'pending' && !expired && (
-          <button className="pos-cancel-btn" onClick={onCancel}>
-            {t('cancel')}
-          </button>
+        {!expired && (
+          <ol className="steps" style={{ '--now': detected ? 'var(--cp-purple)' : 'var(--cp-yellow)' } as React.CSSProperties}>
+            <li data-state={detected ? 'done' : 'now'}>{t('stepWaiting')}{!detected && left !== null && <small className="mono">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</small>}</li>
+            <li data-state={detected ? 'now' : undefined}>{t('stepDetected')}</li>
+            <li>{t('stepConfirmed')}<small>{t('stepConfirmedHint')}</small></li>
+          </ol>
+        )}
+
+        {failed && <p className="pos-notice" role="alert">{t('failed')}</p>}
+
+        {detected ? (
+          <>
+            <button className="btn pos-big" onClick={onNextSale}>{t('nextSale')}</button>
+            <p className="muted">{t('nextSaleHint')}</p>
+          </>
+        ) : (
+          <>
+            {expired && !partial && <button className="btn-primary pos-big" disabled={busy} onClick={handleNewCode}>{t('newCode')}</button>}
+            <button className="btn btn-cancel pos-big" disabled={busy} onClick={onCancel}>{t(expired ? 'back' : 'cancel')}</button>
+          </>
         )}
       </div>
     </div>

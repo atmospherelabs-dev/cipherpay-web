@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { currencySymbol } from '@/lib/currency';
+import { cents, money } from './money';
 
 interface TipScreenProps {
   subtotal: number;
   currency: string;
-  onDone: (tipAmount: number) => void;
+  onDone: (tipAmount: number) => Promise<boolean>;
   onCancel: () => void;
 }
 
@@ -18,94 +19,57 @@ export function TipScreen({ subtotal, currency, onDone, onCancel }: TipScreenPro
   const [selected, setSelected] = useState<number | 'custom' | 'none' | null>(null);
   const [customValue, setCustomValue] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const sym = currencySymbol(currency);
+  const [failed, setFailed] = useState(false);
 
-  const tipAmount = (() => {
-    if (selected === 'none' || selected === null) return 0;
-    if (selected === 'custom') return parseFloat(customValue) || 0;
-    return Math.round(subtotal * (selected / 100) * 100) / 100;
-  })();
-
-  const total = Math.round((subtotal + tipAmount) * 100) / 100;
+  const share = (pct: number) => cents(subtotal * pct / 100);
+  const tip = typeof selected === 'number' ? share(selected)
+    : selected === 'custom' ? Math.max(0, cents(parseFloat(customValue) || 0))
+    : 0;
 
   const handleContinue = async () => {
     setSubmitting(true);
-    await onDone(tipAmount);
-    setSubmitting(false);
+    setFailed(false);
+    if (!await onDone(tip)) {
+      setFailed(true);
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="pos-tip-screen">
-      <div className="pos-tip-container">
-        <div className="pos-tip-header">
-          <span className="pos-tip-title">{t('addTip')}</span>
-        </div>
+    <div className="pos-center">
+      <div className="pos-panel">
+        <h1>{t('addTip')}</h1>
 
-        <div className="pos-tip-subtotal">
-          <span>{t('subtotal')}</span>
-          <span>{sym}{subtotal.toFixed(2)}</span>
-        </div>
-
-        <div className="pos-tip-options">
-          {TIP_PRESETS.map(pct => {
-            const amt = Math.round(subtotal * (pct / 100) * 100) / 100;
-            return (
-              <button
-                key={pct}
-                className={`pos-tip-btn${selected === pct ? ' active' : ''}`}
-                onClick={() => setSelected(pct)}
-              >
-                <span className="pos-tip-pct">{pct}%</span>
-                <span className="pos-tip-amt">{sym}{amt.toFixed(2)}</span>
-              </button>
-            );
-          })}
-          <button
-            className={`pos-tip-btn${selected === 'custom' ? ' active' : ''}`}
-            onClick={() => setSelected('custom')}
-          >
-            <span className="pos-tip-pct">{t('custom')}</span>
-          </button>
-          <button
-            className={`pos-tip-btn pos-tip-none${selected === 'none' ? ' active' : ''}`}
-            onClick={() => setSelected('none')}
-          >
-            <span className="pos-tip-pct">{t('noTip')}</span>
-          </button>
+        <div className="pos-tips">
+          {TIP_PRESETS.map(pct => (
+            <button key={pct} aria-pressed={selected === pct} onClick={() => setSelected(pct)}>
+              <strong>{pct}%</strong>
+              <span className="muted">{money(share(pct), currency)}</span>
+            </button>
+          ))}
+          <button aria-pressed={selected === 'custom'} onClick={() => setSelected('custom')}><strong>{t('custom')}</strong></button>
+          <button aria-pressed={selected === 'none'} onClick={() => setSelected('none')}><strong>{t('noTip')}</strong></button>
         </div>
 
         {selected === 'custom' && (
-          <div className="pos-tip-custom-input">
-            <span className="pos-tip-sym">{sym}</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={customValue}
-              onChange={e => setCustomValue(e.target.value)}
-              placeholder="0.00"
-              className="pos-tip-input"
-              autoFocus
-            />
-          </div>
+          <label className="field">
+            {t('customLabel', { symbol: currencySymbol(currency) })}
+            <input className="input" type="number" inputMode="decimal" min="0" step="0.01" value={customValue} onChange={e => setCustomValue(e.target.value)} placeholder="0.00" autoFocus />
+          </label>
         )}
 
-        <div className="pos-tip-total">
-          <span>{t('total')}</span>
-          <span className="pos-tip-total-amount">{sym}{total.toFixed(2)}</span>
-        </div>
+        <dl className="pos-sums">
+          <div><dt>{t('subtotal')}</dt><dd>{money(subtotal, currency)}</dd></div>
+          {tip > 0 && <div><dt>{t('tip')}</dt><dd>{money(tip, currency)}</dd></div>}
+          <div className="pos-total"><dt>{t('total')}</dt><dd>{money(cents(subtotal + tip), currency)}</dd></div>
+        </dl>
 
-        <button
-          className="pos-checkout-btn"
-          disabled={selected === null || submitting}
-          onClick={handleContinue}
-        >
+        {failed && <p className="pos-notice" role="alert">{t('failed')}</p>}
+
+        <button className="btn-primary pos-big" disabled={selected === null || submitting} onClick={handleContinue}>
           {submitting ? t('creating') : t('continue')}
         </button>
-
-        <button className="pos-tip-cancel" onClick={onCancel}>
-          {t('cancel')}
-        </button>
+        <button className="btn btn-cancel pos-big" disabled={submitting} onClick={onCancel}>{t('cancel')}</button>
       </div>
     </div>
   );
