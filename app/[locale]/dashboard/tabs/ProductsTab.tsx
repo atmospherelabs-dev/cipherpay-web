@@ -377,7 +377,7 @@ export const ProductsTab = memo(function ProductsTab({
                   step="any" min="0.001" className="input"
                   style={{ width: 100, fontSize: 14, padding: '5px 8px', fontWeight: 500, borderColor: hasEdits ? 'var(--cp-cyan)' : undefined }}
                 />
-                <select value={displayCurr} onChange={(e) => updatePriceEdit('currency', e.target.value)} className="input" style={{ width: 72, fontSize: 14, padding: '5px 4px', textAlign: 'center' }}>
+                <select value={displayCurr} onChange={(e) => updatePriceEdit('currency', e.target.value)} className="input" style={{ width: 92 }}>
                   {SUPPORTED_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </>
@@ -529,7 +529,7 @@ export const ProductsTab = memo(function ProductsTab({
                     <select
                       value={np.currency}
                       onChange={(e) => { const u = [...pendingNewPrices]; u[i] = { ...u[i], currency: e.target.value }; setPendingNewPrices(u); }}
-                      className="input" style={{ width: 90, fontSize: 14, padding: '5px 4px', textAlign: 'center' }}
+                      className="input" style={{ width: 92 }}
                     >
                       {SUPPORTED_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
@@ -755,7 +755,7 @@ export const ProductsTab = memo(function ProductsTab({
             <label className="form-label">{t('priceLabel')}</label>
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="number" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} placeholder="65.00" step="any" min="0.001" className="input" style={{ flex: 1 }} />
-              <select value={newCurrency} onChange={(e) => setNewCurrency(e.target.value)} className="input" style={{ width: 90, textAlign: 'center' }}>
+              <select value={newCurrency} onChange={(e) => setNewCurrency(e.target.value)} className="input" style={{ width: 92 }}>
                 {SUPPORTED_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
@@ -785,7 +785,7 @@ export const ProductsTab = memo(function ProductsTab({
                 <select
                   value={ep.currency}
                   onChange={(e) => { const u = [...extraPrices]; u[i] = { ...u[i], currency: e.target.value }; setExtraPrices(u); }}
-                  className="input" style={{ width: 90, textAlign: 'center' }}
+                  className="input" style={{ width: 92 }}
                 >
                   {SUPPORTED_CURRENCIES.filter(c => c === ep.currency || (c !== newCurrency && !extraPrices.some((p, j) => j !== i && p.currency === c))).map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
