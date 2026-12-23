@@ -47,6 +47,10 @@ export default function DonationsSection() {
         Common edits include updating the mission text, raising the goal after it&apos;s reached,
         changing the cover image, or refining the thank-you message.
       </Paragraph>
+      <Paragraph>
+        When a campaign ends, click <strong>Close campaign</strong>. Nobody can start a new donation and the
+        campaign leaves the public list. You can reopen it at any time.
+      </Paragraph>
 
       <SectionDivider />
 
