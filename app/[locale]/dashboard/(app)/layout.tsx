@@ -1,12 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { Spinner } from '@/components/Spinner';
-import DashboardClient from './DashboardClient';
+import DashboardClient from '../DashboardClient';
 
-export default function DashboardPage() {
+/**
+ * Signed-in dashboard. The shell lives in the layout so navigation, loaded data and
+ * polling survive moving between sections. It picks the section from the URL, so
+ * `children` (the page) only validates the path.
+ */
+export default function DashboardAppLayout({ children }: { children: React.ReactNode }) {
   const { merchant, loading } = useAuth();
   const router = useRouter();
 
@@ -26,5 +31,10 @@ export default function DashboardPage() {
 
   if (!merchant) return null;
 
-  return <DashboardClient merchant={merchant} />;
+  return (
+    <Suspense>
+      {children}
+      <DashboardClient merchant={merchant} />
+    </Suspense>
+  );
 }

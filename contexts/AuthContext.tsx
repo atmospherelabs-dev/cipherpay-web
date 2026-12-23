@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api, type MerchantInfo } from '@/lib/api';
+import { api, ApiError, type MerchantInfo } from '@/lib/api';
 
 interface AuthContextType {
   merchant: MerchantInfo | null;
@@ -53,14 +53,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const checkSession = useCallback(async () => {
-    try {
-      const me = await api.me();
-      setMerchant(me);
-    } catch {
-      setMerchant(null);
-    } finally {
-      setLoading(false);
+    // Only a 401 means signed out. Retry anything else (rate limit, network) before
+    // giving up, and never drop a merchant who is already loaded.
+    for (const delay of [1000, 2000, 4000, 0]) {
+      try {
+        setMerchant(await api.me());
+        break;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          setMerchant(null);
+          break;
+        }
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      }
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {

@@ -562,6 +562,12 @@ export interface ShopifyDeployStatus {
   version?: { name: string | null; url: string | null } | null;
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     credentials: 'include',
@@ -570,7 +576,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(body.error || `Request failed: ${res.status}`);
+    throw new ApiError(body.error || `Request failed: ${res.status}`, res.status);
   }
   const data = await res.json();
   if (data?.invoice_id && data?.checkout_token) saveCheckoutAccess(data.invoice_id, data.checkout_token);
@@ -585,7 +591,7 @@ async function sameOriginRequest<T>(path: string, options?: RequestInit): Promis
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(body.error || `Request failed: ${res.status}`);
+    throw new ApiError(body.error || `Request failed: ${res.status}`, res.status);
   }
   const data = await res.json();
   if (data?.invoice_id && data?.checkout_token) saveCheckoutAccess(data.invoice_id, data.checkout_token);

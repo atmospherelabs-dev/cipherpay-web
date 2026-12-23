@@ -73,7 +73,7 @@ export const InvoicesTab = memo(function InvoicesTab({
     if (initialStatusFilter) {
       setStatusFilter(initialStatusFilter);
     }
-    if (initialInvoiceId) {
+    if (initialInvoiceId && !loadingInvoices) {
       setExpandedInvoice(initialInvoiceId);
       requestAnimationFrame(() => {
         document.getElementById(`invoice-${initialInvoiceId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -82,7 +82,7 @@ export const InvoicesTab = memo(function InvoicesTab({
     if (initialInvoiceId || initialStatusFilter) {
       clearAction?.();
     }
-  }, [initialInvoiceId, initialStatusFilter, clearAction]);
+  }, [initialInvoiceId, initialStatusFilter, clearAction, loadingInvoices]);
   const [payLinkAmount, setPayLinkAmount] = useState('');
   const [payLinkDesc, setPayLinkDesc] = useState('');
   const [payLinkCurrency, setPayLinkCurrency] = useState<string>(displayCurrency);
