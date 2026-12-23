@@ -2,12 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 
-interface MeshGradientProps {
-  colors?: string[];
-  className?: string;
-  variant?: 'hero' | 'cta' | 'steps' | 'agents' | 'privacy';
-}
-
 const DEFAULT_COLORS = ['#00D4FF', '#F4B728', '#8FE1FF', '#FFE876'];
 
 const SHADERS = {
@@ -268,7 +262,7 @@ function initGradient(canvas: HTMLCanvasElement, colors: string[]): (() => void)
     if (reduceMotion) minigl.render();
   }
 
-  // Several gradients share the landing page; only the visible ones animate.
+  // Animate only while on screen.
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible = false;
   let animId = 0;
@@ -301,60 +295,30 @@ function initGradient(canvas: HTMLCanvasElement, colors: string[]): (() => void)
   };
 }
 
-const VARIANTS = {
-  hero: {
-    transform: 'rotate(-15deg)',
-    transformOrigin: '70% 30%',
-    mask: 'radial-gradient(ellipse 42% 80% at 80% 38%, black 0%, rgba(0,0,0,0.45) 40%, transparent 72%)',
-  },
-  cta: {
-    transform: 'rotate(15deg) scaleX(-1)',
-    transformOrigin: '30% 70%',
-    mask: 'radial-gradient(ellipse 42% 80% at 80% 38%, black 0%, rgba(0,0,0,0.45) 40%, transparent 72%)',
-  },
-  steps: {
-    transform: 'rotate(2deg)',
-    transformOrigin: '50% 60%',
-    mask: 'radial-gradient(ellipse 90% 35% at 50% 72%, black 0%, rgba(0,0,0,0.4) 45%, transparent 75%)',
-  },
-  agents: {
-    transform: 'rotate(-5deg)',
-    transformOrigin: '40% 50%',
-    mask: 'radial-gradient(ellipse 50% 55% at 30% 50%, black 0%, rgba(0,0,0,0.35) 40%, transparent 72%)',
-  },
-  privacy: {
-    transform: 'rotate(-3deg)',
-    transformOrigin: '50% 55%',
-    mask: 'radial-gradient(ellipse 40% 26% at 50% 60%, black 0%, rgba(0,0,0,0.35) 45%, transparent 76%)',
-    opacity: 0.5,
-  },
-} as const satisfies Record<string, { transform: string; transformOrigin: string; mask: string; opacity?: number }>;
+const MASK = 'radial-gradient(ellipse 42% 80% at 80% 38%, black 0%, rgba(0,0,0,0.45) 40%, transparent 72%)';
 
-export function MeshGradient({ colors = DEFAULT_COLORS, className, variant = 'hero' }: MeshGradientProps) {
+export function MeshGradient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    const cleanup = initGradient(canvasRef.current, colors);
-    return cleanup;
-  }, [colors]);
-
-  const v: { transform: string; transformOrigin: string; mask: string; opacity?: number } = VARIANTS[variant];
+    return initGradient(canvasRef.current, DEFAULT_COLORS);
+  }, []);
 
   return (
     <div
       aria-hidden="true"
-      className={`mesh-gradient${className ? ` ${className}` : ''}`}
+      className="mesh-gradient"
       style={{
         position: 'absolute',
         inset: '-30%',
         zIndex: 0,
         pointerEvents: 'none',
-        opacity: v.opacity ?? 0.7,
-        transform: v.transform,
-        transformOrigin: v.transformOrigin,
-        WebkitMaskImage: v.mask,
-        maskImage: v.mask,
+        opacity: 0.7,
+        transform: 'rotate(-15deg)',
+        transformOrigin: '70% 30%',
+        WebkitMaskImage: MASK,
+        maskImage: MASK,
       }}
     >
       <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />

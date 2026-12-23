@@ -1,0 +1,8 @@
+.panel { min-width: 0; overflow: hidden; border: 1px solid var(--cp-border); border-radius: 14px; background: var(--cp-surface); }
+.tabs { display: flex; gap: 6px; padding: 6px 12px; overflow-x: auto; border-bottom: 1px solid var(--cp-border); }
+.tabs button { min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--cp-text-muted); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.tabs button:hover { color: var(--cp-text); }
+.tabs button[aria-selected='true'] { color: var(--cp-cyan); font-weight: 600; }
+.tabs button:focus-visible, .panel pre:focus-visible { outline: 2px solid var(--cp-cyan); outline-offset: -2px; }
+/* Fits the longest example, so switching tabs does not move the page. */
+.panel pre { min-height: 330px; margin: 0; padding: 22px; overflow-x: auto; color: var(--cp-text); font: 13px/1.65 var(--font-geist-mono), monospace; }

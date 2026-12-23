@@ -40,21 +40,16 @@ export function NavLinks() {
     return () => { document.body.style.overflow = ''; };
   }, [menuOpen]);
 
-  const linkStyle = (href: string): React.CSSProperties => ({
-    fontSize: 11,
-    textDecoration: 'none',
-    letterSpacing: 1,
-    color: pathname === href ? 'var(--cp-cyan)' : 'var(--cp-text-muted)',
-    fontWeight: pathname === href ? 600 : 400,
-    padding: '8px 10px',
-    minHeight: 36,
-    display: 'inline-flex',
-    alignItems: 'center',
-    lineHeight: 1,
-    whiteSpace: 'nowrap',
-    borderRadius: 4,
-    transition: 'color 0.15s',
-  });
+  const link = (href: string, label: string) => (
+    <Link href={href} className="nav-link" aria-current={pathname === href ? 'page' : undefined}>{label}</Link>
+  );
+  const links = (
+    <>
+      {link('/docs', t('docs'))}
+      {link('/campaigns', t('campaigns'))}
+      {link('/faq', t('faq'))}
+    </>
+  );
 
   const authLinks = isLoggedIn === null ? (
     <span style={{ display: 'inline-block', width: 90, height: 36 }} />
@@ -77,11 +72,7 @@ export function NavLinks() {
     <>
       {/* Desktop nav */}
       <div className="nav-desktop">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <Link href="/docs" style={linkStyle('/docs')}>{t('docs')}</Link>
-          <Link href="/campaigns" style={linkStyle('/campaigns')}>{t('campaigns')}</Link>
-          <Link href="/faq" style={linkStyle('/faq')}>{t('faq')}</Link>
-        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>{links}</div>
         <div style={{ width: 1, height: 20, background: 'var(--cp-border)', margin: '0 4px' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <LanguageSwitcher />
@@ -97,7 +88,8 @@ export function NavLinks() {
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           className="burger-btn"
-          aria-label="Toggle menu"
+          aria-label={t('menu')}
+          aria-expanded={menuOpen}
         >
           <span className={`burger-icon ${menuOpen ? 'open' : ''}`}>
             <span />
@@ -111,9 +103,7 @@ export function NavLinks() {
       {menuOpen && (
         <div className="mobile-overlay" onClick={() => setMenuOpen(false)}>
           <nav className="mobile-drawer" onClick={(e) => e.stopPropagation()}>
-            <Link href="/docs" style={{ ...linkStyle('/docs'), fontSize: 14, padding: '12px 0', display: 'block' }}>{t('docs')}</Link>
-            <Link href="/campaigns" style={{ ...linkStyle('/campaigns'), fontSize: 14, padding: '12px 0', display: 'block' }}>{t('campaigns')}</Link>
-            <Link href="/faq" style={{ ...linkStyle('/faq'), fontSize: 14, padding: '12px 0', display: 'block' }}>{t('faq')}</Link>
+            {links}
             <div style={{ borderTop: '1px solid var(--cp-border)', marginTop: 8, paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {authLinks}
             </div>

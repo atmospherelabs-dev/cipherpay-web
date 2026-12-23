@@ -1,12 +1,13 @@
 {
-  "docs": "DOCS",
-  "campaigns": "CAMPANHAS",
+  "docs": "Documentação",
+  "campaigns": "Campanhas",
   "faq": "FAQ",
-  "brand": "MARCA",
-  "zecmap": "ZECMAP",
-  "privacy": "PRIVACIDADE",
-  "terms": "TERMOS",
-  "signIn": "ENTRAR",
-  "getStarted": "COMEÇAR",
-  "dashboard": "PAINEL"
+  "brand": "Marca",
+  "zecmap": "ZecMap",
+  "privacy": "Privacidade",
+  "terms": "Termos",
+  "signIn": "Entrar",
+  "getStarted": "Criar conta",
+  "dashboard": "Painel",
+  "menu": "Menu"
 }
