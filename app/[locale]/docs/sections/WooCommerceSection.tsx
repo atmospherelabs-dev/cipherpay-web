@@ -51,10 +51,10 @@ export default function WooCommerceSection() {
           Go to <Strong>WooCommerce → Settings → Payments → CipherPay (Zcash)</Strong> and fill in:
         </Paragraph>
         <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.4, marginBottom: 12 }}>
-          <Code>API Key</Code> — Your CipherPay API key (starts with <Code>cpay_sk_</Code>). Find it in your CipherPay dashboard settings.<br />
+          <Code>API Key</Code> — Your CipherPay API key (starts with <Code>cpay_sk_</Code>). Create one in Dashboard → Developers → API keys.<br />
           <Code>API URL</Code> — The CipherPay backend URL. Use <Code>https://api.cipherpay.app</Code> for mainnet,
           or <Code>https://api.testnet.cipherpay.app</Code> for testnet.<br />
-          <Code>Webhook Secret</Code> — The secret used to verify webhook signatures. Found in your CipherPay dashboard settings (starts with <Code>whsec_</Code>).<br />
+          <Code>Webhook Secret</Code> — The secret used to verify webhook signatures. It starts with <Code>whsec_</Code> and is shown once: at registration, or when you regenerate it in Dashboard → Developers → Webhooks.<br />
           <Code>Checkout Page URL</Code> — Where customers are sent to pay. Use <Code>https://cipherpay.app</Code> for mainnet,
           or <Code>https://testnet.cipherpay.app</Code> for testnet.
         </div>
@@ -67,7 +67,7 @@ export default function WooCommerceSection() {
 
       <Step n={4} title="Set the webhook URL in CipherPay">
         <Paragraph>
-          CipherPay needs to know where to send payment confirmations. In your CipherPay dashboard → Settings, set the Webhook URL to:
+          CipherPay needs to know where to send payment confirmations. In Dashboard → Developers → Webhooks, set the Webhook URL to:
         </Paragraph>
         <CodeBlock lang="text" code={`https://yourstore.com/wp-json/cipherpay/v1/webhook`} />
         <Paragraph>

@@ -64,7 +64,7 @@ export default function MCPSection() {
           Add to <Code>~/Library/Application Support/Claude/claude_desktop_config.json</Code>.
           We strongly recommend a <Strong>restricted key</Strong> (<Code>cpay_rk_...</Code>) here so
           a misbehaving agent can&apos;t change account settings or revoke other keys.
-          Mint one from Dashboard → Settings → Scoped Keys.
+          Create one in Dashboard → Developers → API keys.
         </Paragraph>
         <CodeBlock lang="json" code={`{
   "mcpServers": {

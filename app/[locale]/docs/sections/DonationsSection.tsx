@@ -14,22 +14,22 @@ export default function DonationsSection() {
 
       <SectionTitle>Setup</SectionTitle>
       <Paragraph>
-        1. Go to <strong>Dashboard &rarr; Links</strong> and switch to <strong>Donation Links</strong>.
+        1. Go to <strong>Dashboard &rarr; Sell &rarr; Links</strong> and switch to <strong>Donation links</strong>.
       </Paragraph>
       <Paragraph>
-        2. Click <strong>+ New Donation Link</strong> and fill in the form:
+        2. Click <strong>New donation link</strong> and fill in the form. Campaign, cover image and message fields are under <strong>More options</strong>:
       </Paragraph>
       <ul style={{ fontSize: 13, lineHeight: 1.8, color: 'var(--cp-text-dim)', paddingLeft: 20 }}>
-        <li><strong>Organization Name</strong> — displayed to donors (required)</li>
-        <li><strong>Campaign Name</strong> — the specific campaign or initiative</li>
-        <li><strong>Cover Image</strong> — HTTPS URL for a campaign hero image, with focus position (Top / Center / Bottom)</li>
-        <li><strong>Mission Statement</strong> — shown on the donation page</li>
-        <li><strong>Campaign Goal / Currency</strong> — enables a progress bar. Currency is locked after creation.</li>
-        <li><strong>Suggested Amounts</strong> — preset buttons (e.g. $10, $25, $50, $100). Donors can also enter a custom amount.</li>
-        <li><strong>Thank You Message</strong> — shown to donors after payment is confirmed</li>
-        <li><strong>Contact Email</strong> — for tax receipt inquiries (out-of-band)</li>
-        <li><strong>Website URL</strong> — link to your organization</li>
-        <li><strong>Social Share Text</strong> — pre-filled text when donors share the donation link</li>
+        <li><strong>Organization or project</strong> — displayed to donors (required)</li>
+        <li><strong>Campaign name</strong> — the specific campaign or initiative</li>
+        <li><strong>Cover image URL</strong> — HTTPS URL for a campaign hero image, with focus position (Top / Center / Bottom)</li>
+        <li><strong>What the money is for</strong> — shown on the donation page</li>
+        <li><strong>Goal</strong> and <strong>Currency</strong> — a goal enables a progress bar. Currency is locked after creation.</li>
+        <li><strong>Suggested amounts</strong> — preset buttons (e.g. $10, $25, $50, $100). Donors can also enter a custom amount.</li>
+        <li><strong>Thank-you message</strong> — shown to donors after payment is confirmed</li>
+        <li><strong>Contact email</strong> — for tax receipt inquiries (out-of-band)</li>
+        <li><strong>Website</strong> — link to your organization</li>
+        <li><strong>Sharing text</strong> — pre-filled text when donors share the donation link</li>
       </ul>
       <Paragraph>
         3. Share the generated <code>/donate/&#123;slug&#125;</code> URL with your supporters.
@@ -95,7 +95,7 @@ export default function DonationsSection() {
         The progress bar caps at 100%, but the raised amount displays the true total.
       </Paragraph>
       <Paragraph>
-        Campaigns have no time limit. Deactivate the link from the dashboard when the campaign is complete.
+        Campaigns have no time limit. Turn off the link in the dashboard when the campaign is complete.
       </Paragraph>
 
       <SectionDivider />

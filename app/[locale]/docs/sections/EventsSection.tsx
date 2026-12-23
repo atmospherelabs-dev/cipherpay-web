@@ -12,7 +12,7 @@ export default function EventsSection() {
 
       <Callout type="info">
         Events are built on top of CipherPay&apos;s billing pipeline. Under the hood, each event creates a product and
-        prices — but you manage everything through the Events tab. The composition is invisible.
+        prices — but you manage everything from the Events page. The composition is invisible.
       </Callout>
 
       <SectionTitle>How it works</SectionTitle>
@@ -27,7 +27,7 @@ export default function EventsSection() {
 
       <Step n={1} title="Create an event">
         <Paragraph>
-          Go to your dashboard → Events → <Strong>+ Create Event</Strong>. Fill in the event details
+          Go to Dashboard → Sell → Events → <Strong>+ Create event</Strong>. Fill in the event details
           and at least one ticket tier with a price and optional capacity.
         </Paragraph>
         <Paragraph>

@@ -21,7 +21,7 @@ export default function QuickstartSection() {
           />
         </div>
         <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', padding: '8px 12px', background: 'var(--cp-bg)' }}>
-          Video walkthrough — register, explore the dashboard, and create your first product in under 3 minutes.
+          Video walkthrough — register, explore the dashboard, and create your first product. Recorded with an earlier dashboard, so menus look different.
         </div>
       </div>
 
@@ -67,13 +67,14 @@ export default function QuickstartSection() {
           Go to the <a href="/dashboard/register" style={{ color: 'var(--cp-cyan)', textDecoration: 'underline' }}>registration page</a> and fill in:
         </Paragraph>
         <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.2, marginBottom: 12 }}>
-          <Strong>Store name</Strong> — The name of your business or project<br />
-          <Strong>UFVK</Strong> — Paste your Unified Full Viewing Key<br />
-          <Strong>Email</Strong> (optional) — For account recovery only, not shared or used for marketing<br />
+          <Strong>Viewing key</Strong> — Paste your Unified Full Viewing Key (UFVK)<br />
+          <Strong>Store name</Strong> (optional) — Customers see it at checkout<br />
+          <Strong>Email</Strong> (optional) — For account recovery and billing notifications, not marketing<br />
         </div>
         <Paragraph>
-          After registering, you&apos;ll receive your <Strong>API key</Strong> and <Strong>dashboard token</Strong>.
-          Save them immediately — they are only shown once. If you lose them, you can regenerate new ones from the dashboard settings.
+          After registering, you&apos;ll receive your <Strong>dashboard token</Strong>. Save it immediately: it signs you in and is only shown once.
+          Your <Strong>API key</Strong> and <Strong>webhook secret</Strong> are under <Strong>Developer credentials</Strong> on the same screen.
+          You only need them to connect your own server, and you can create new ones later under Developers in the dashboard.
         </Paragraph>
         <Callout type="warning">
           Your UFVK is locked at registration. It cannot be changed later because it&apos;s cryptographically tied to how CipherPay
@@ -89,8 +90,9 @@ export default function QuickstartSection() {
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: 11, color: 'var(--cp-text)', fontWeight: 600, marginBottom: 8 }}>Option A: From the dashboard</div>
           <Paragraph>
-            Go to your dashboard → Invoices → <Strong>+ Payment Link</Strong>.
-            Enter a price, product name, and click create. You&apos;ll get a checkout URL you can send to anyone.
+            A new account opens on <Strong>Receive your first payment</Strong>. Enter an amount and click <Strong>Create invoice</Strong>.
+            You get a payment link to send, and the page follows the payment until it is confirmed.
+            Later, use <Strong>+ Create &rarr; Invoice</Strong> from any page.
           </Paragraph>
         </div>
 
@@ -118,7 +120,7 @@ export default function QuickstartSection() {
         </Paragraph>
         <Paragraph>
           Within seconds, the checkout page will update to <Strong>&quot;Payment detected&quot;</Strong>.
-          After one block confirmation (~25 seconds), it changes to <Strong>&quot;Confirmed&quot;</Strong>.
+          When the network has confirmed it, usually within a couple of minutes, it changes to <Strong>&quot;Confirmed&quot;</Strong>.
           That&apos;s it — your first ZEC payment is complete.
         </Paragraph>
       </Step>
@@ -126,7 +128,7 @@ export default function QuickstartSection() {
       <Step n={6} title="Set up webhooks (for automated order fulfillment)">
         <Paragraph>
           If you want your server to be notified automatically when a payment is confirmed, set up a webhook.
-          Go to Dashboard → Settings and enter your webhook URL (e.g., <Code>https://mystore.com/api/webhook</Code>).
+          Go to Dashboard → Developers → Webhooks and enter your webhook URL (e.g., <Code>https://mystore.com/api/webhook</Code>).
         </Paragraph>
         <Paragraph>
           CipherPay will send a POST request to this URL whenever an invoice status changes.

@@ -12,7 +12,7 @@ export default function CashOutSection() {
       </Paragraph>
 
       <Callout type="info">
-        CipherPay does not hold, custody, or move your funds at any point. The &quot;Cash Out&quot; tab
+        CipherPay does not hold, custody, or move your funds at any point. The &quot;Cash out&quot; page
         in your dashboard links to third-party services. You control the full process from your own wallet.
       </Callout>
 
@@ -20,9 +20,9 @@ export default function CashOutSection() {
 
       <SectionTitle>Dashboard</SectionTitle>
       <Paragraph>
-        Open <Strong>Dashboard &rarr; Cash Out</Strong> to see your total received ZEC, current fiat value,
-        and available off-ramp options. The balance shown is informational — it reflects confirmed payments,
-        not a balance held by CipherPay.
+        Open <Strong>Dashboard &rarr; Settings &rarr; Cash out</Strong> to see the available off-ramp options.
+        The total received on the dashboard Home page adds up paid invoices. It is not a balance held by CipherPay,
+        and it does not change when you spend from your wallet.
       </Paragraph>
 
       <SectionDivider />

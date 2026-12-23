@@ -115,6 +115,7 @@ export default function ApiRefSection() {
         { method: 'POST', path: '/api/merchants', auth: '—', desc: 'Register a new merchant account' },
         { method: 'GET', path: '/api/merchants/me', auth: 'Session', desc: 'Get your merchant profile' },
         { method: 'PATCH', path: '/api/merchants/me', auth: 'Session', desc: 'Update store name, email, webhook URL' },
+        { method: 'GET', path: '/api/merchants/me/invoices', auth: 'Session', desc: 'List your invoices, newest first' },
         { method: 'POST', path: '/api/auth/session', auth: '—', desc: 'Log in (create a session)' },
         { method: 'POST', path: '/api/auth/logout', auth: '—', desc: 'Log out (clear session)' },
         { method: 'POST', path: '/api/auth/passkey/register/begin', auth: 'Session', desc: 'Begin passkey registration (WebAuthn)' },

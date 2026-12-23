@@ -31,7 +31,7 @@ export default function POSSection() {
       <SectionTitle>Employee access with POS PIN</SectionTitle>
       <Paragraph>
         You can hand a device to an employee without exposing your dashboard, API keys, or billing.
-        Set a <Strong>4-digit POS PIN</Strong> in Dashboard → Settings. Employees enter the PIN to unlock the POS.
+        Set a <Strong>4-digit POS PIN</Strong> in Dashboard → Settings → Security. Employees enter the PIN to unlock the POS.
       </Paragraph>
       <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.2, marginBottom: 20 }}>
         <Strong>POS sessions can:</Strong> view product catalog, add to cart, create invoices, accept tips, view receipts<br />
@@ -67,7 +67,7 @@ export default function POSSection() {
 
       <Step n={1} title="Set up your product catalog">
         <Paragraph>
-          Before using POS mode, add items in Dashboard → Products. Set a name and price for each item.
+          Before using POS mode, add items in Dashboard → Sell → Products. Set a name and price for each item.
           Optionally, add a <Strong>category</Strong> via the metadata field to organize items in the POS grid:
         </Paragraph>
         <CodeBlock lang="json" code={`{
@@ -77,14 +77,14 @@ export default function POSSection() {
 
       <Step n={2} title="Set a POS PIN">
         <Paragraph>
-          Go to Dashboard → Settings → <Strong>POS PIN</Strong>. Set a 4-digit PIN.
+          Go to Dashboard → Settings → Security → <Strong>POS PIN</Strong>. Set a 4-digit PIN.
           This is what your employees will enter to access the POS — it&apos;s not your dashboard token.
         </Paragraph>
       </Step>
 
       <Step n={3} title="Open the POS">
         <Paragraph>
-          Navigate to <Strong>/pos</Strong> or click &quot;Open POS&quot; in the dashboard sidebar.
+          Navigate to <Strong>/pos</Strong> or click &quot;Open POS&quot; in the dashboard menu.
           Enter the PIN, then start ringing up sales.
         </Paragraph>
       </Step>
@@ -93,7 +93,7 @@ export default function POSSection() {
         <Paragraph>
           Tap products to add them to the cart. Adjust quantities with +/- buttons.
           When ready, tap <Strong>Charge</Strong>. Choose a tip amount (or skip). A fullscreen QR code appears.
-          The customer scans and pays. The screen shows <Strong>Detected</Strong> (mempool, ~5-10 seconds) then <Strong>Confirmed</Strong> (block, ~25 seconds).
+          The customer scans and pays. The screen shows <Strong>Detected</Strong> (mempool, ~5-10 seconds) then <Strong>Confirmed</Strong> (usually within a couple of minutes). Hand over goods at Confirmed.
         </Paragraph>
       </Step>
 

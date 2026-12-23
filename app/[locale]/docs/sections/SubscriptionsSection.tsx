@@ -179,15 +179,14 @@ curl -X POST https://api.cipherpay.app/api/subscriptions/{id}/resume \\
 
       <SectionTitle>Managing subscriptions in the dashboard</SectionTitle>
       <Paragraph>
-        The merchant dashboard includes a <Strong>Subscriptions</Strong> tab under the Commerce section of the sidebar.
-        From here you can:
+        Open <Strong>Dashboard &rarr; Sell &rarr; Subscriptions</Strong>. From here you can:
       </Paragraph>
       <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.2, marginBottom: 16 }}>
         1. View all active, paused, and past-due subscriptions with status badges<br />
-        2. See pricing, billing period, and creation date for each subscription<br />
+        2. See the price and current billing period for each subscription<br />
         3. Pause subscriptions at the end of the current period, or resume paused ones<br />
         4. Cancel subscriptions immediately or at the end of the current period<br />
-        5. View canceled subscriptions separately for reference
+        5. See canceled subscriptions at the end of the list
       </div>
       <Callout type="info">
         Subscriptions are currently created via the API. The dashboard is for monitoring and management.
@@ -292,7 +291,7 @@ curl -X POST https://api.cipherpay.app/api/subscriptions/{id}/resume \\
       <SectionTitle>Quick-start checklist</SectionTitle>
       <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.4, marginBottom: 16 }}>
         1. Create a product with a <Strong>recurring price</Strong> (dashboard or API)<br />
-        2. Register a <Strong>webhook URL</Strong> in your dashboard settings<br />
+        2. Register a <Strong>webhook URL</Strong> in Dashboard → Developers → Webhooks<br />
         3. Create a subscription via <Code>POST /api/subscriptions</Code> with the price ID<br />
         4. Handle the <Code>invoice.created</Code> webhook — send the <Code>hosted_invoice_url</Code> to your customer<br />
         5. Handle <Code>subscription.renewed</Code> to confirm access<br />

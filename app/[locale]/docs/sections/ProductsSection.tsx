@@ -38,13 +38,12 @@ export default function ProductsSection() {
 
       <Step n={1} title="Add a product in the dashboard">
         <Paragraph>
-          Go to your dashboard → Products → <Strong>+ Add Product</Strong>.
+          Go to Dashboard → Sell → Products → <Strong>+ Add product</Strong>.
         </Paragraph>
         <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.2, marginBottom: 12 }}>
           <Strong>Name</Strong> — The product name (e.g. &quot;[REDACTED] Tee&quot;)<br />
           <Strong>Payment type</Strong> — Choose <Strong>One-time</Strong> for single payments or <Strong>Recurring</Strong> for subscriptions<br />
-          <Strong>Price</Strong> — Price in any supported currency (EUR, USD, GBP, BRL, CAD, AUD, CHF, JPY, CNY, KRW, INR, and more). CipherPay converts to ZEC at checkout time.<br />
-          <Strong>Variants</Strong> (optional) — Sizes or options (e.g. S, M, L, XL). Buyers will choose one at checkout.
+          <Strong>Price</Strong> — Price in any supported currency (EUR, USD, GBP, BRL, CAD, AUD, CHF, JPY, CNY, KRW, INR, and more). CipherPay converts to ZEC at checkout time.
         </div>
         <Paragraph>
           When you create a product, CipherPay automatically generates a <Strong>Price</Strong> with a stable ID
@@ -55,7 +54,7 @@ export default function ProductsSection() {
 
       <Step n={2} title="Copy your IDs">
         <Paragraph>
-          Each product card in your dashboard shows copyable IDs for integration:
+          Open a product in your dashboard to see its copyable IDs:
         </Paragraph>
         <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.2, marginBottom: 12 }}>
           <Strong>Product ID</Strong> — Used to link to the buy page or create checkouts.<br />
@@ -68,7 +67,7 @@ export default function ProductsSection() {
         <Paragraph>
           Each product gets a permanent hosted page. Copy the link from your dashboard:
         </Paragraph>
-        <CodeBlock lang="text" code={`https://cipherpay.app/buy/{product_id}`} />
+        <CodeBlock lang="text" code={`https://cipherpay.app/buy/{product_slug}`} />
         <Paragraph>
           Or create an invoice via the API using a price ID:
         </Paragraph>
@@ -84,14 +83,14 @@ export default function ProductsSection() {
   Pay with Zcash
 </a>`} />
         <Paragraph>
-          When a buyer clicks the link, they see the product details, select a variant (if any), and proceed to the payment page.
+          When a buyer clicks the link, they see the product details and proceed to the payment page.
           The price is set server-side — buyers cannot tamper with it.
         </Paragraph>
       </Step>
 
       <Step n={4} title="Track payments">
         <Paragraph>
-          All invoices appear in your dashboard → Invoices tab with real-time status.
+          All invoices appear in Dashboard → Payments with their current status.
           If you set up webhooks, your server gets notified automatically when a payment is confirmed.
         </Paragraph>
       </Step>

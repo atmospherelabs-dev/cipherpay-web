@@ -68,8 +68,8 @@ export default function ApiKeysSection() {
 
       <Step n={1} title="From the dashboard (recommended)">
         <Paragraph>
-          Open <Strong>Dashboard &rarr; Settings</Strong>, scroll to <Strong>Scoped Keys</Strong>,
-          click <Strong>CREATE NEW KEY</Strong>. Pick the type, give it a label
+          Open <Strong>Dashboard &rarr; Developers &rarr; API keys</Strong> and
+          click <Strong>Create new key</Strong>. Pick the type, give it a label
           (e.g. &quot;Claude Agent&quot;), copy the raw key when it&apos;s shown.
           The key is only displayed once.
         </Paragraph>
@@ -122,7 +122,7 @@ export default function ApiKeysSection() {
       <SectionTitle>Revoke a key</SectionTitle>
 
       <Paragraph>
-        From the dashboard, click <Strong>REVOKE</Strong> next to any key.
+        From the dashboard, click <Strong>Revoke</Strong> next to any key.
         Authentication using that key fails immediately with <Code>401</Code>.
         Existing sessions opened with that key continue until they expire on
         their own.
@@ -145,7 +145,7 @@ export default function ApiKeysSection() {
         <li>Give every agent its own restricted key with a descriptive label.</li>
         <li>Rotate keys when an agent is decommissioned or a service is rotated.</li>
         <li>Never put a full key in agent prompts, system messages, or tool descriptions.</li>
-        <li>Use the dashboard <Strong>Last used</Strong> column to spot keys that haven&apos;t been used in months — revoke them.</li>
+        <li>Use the dashboard <Strong>last used</Strong> date to spot keys that haven&apos;t been used in months — revoke them.</li>
         <li>Restricted keys are safe to commit to private CI secrets; full keys are not.</li>
       </ul>
     </>
