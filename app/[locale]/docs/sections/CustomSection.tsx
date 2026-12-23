@@ -109,7 +109,7 @@ window.location.href = \`https://cipherpay.app/pay/\${invoiceId}?return_url=\${r
       <Step n={3} title="Handle the webhook (server-side)">
         <Paragraph>
           When payment is confirmed on the blockchain, CipherPay sends a POST request to the webhook URL
-          you configured in your dashboard settings. Your server should:
+          you set in Dashboard → Developers → Webhooks. Your server should:
         </Paragraph>
         <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', lineHeight: 2.2, marginBottom: 16 }}>
           1. Verify the webhook signature (see <Strong>Webhooks</Strong> section)<br />

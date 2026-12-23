@@ -114,16 +114,13 @@ export function ShopifySetup({ merchant }: { merchant: MerchantInfo }) {
 
   return (
     <div>
-      <div className="settings-card-label" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span>Shopify</span>
-        <StatusBadge state={badge} />
-      </div>
+      <h2 className="row" style={{ gap: 8, marginBottom: 6 }}>Shopify <StatusBadge state={badge} /></h2>
 
       {!showWizard ? (
         <ConnectedSummary merchant={merchant} onReconfigure={() => { setShowWizard(true); setStep(0); }} />
       ) : (
         <>
-          <p className="settings-help" style={{ marginBottom: 14 }}>
+          <p className="muted" style={{ marginBottom: 14 }}>
             Accept Zcash on Shopify in about 10 minutes. You create a private Shopify app that you own; CipherPay
             deploys the checkout button to it. Customers choose <strong>{PAYMENT_METHOD_NAME}</strong> at checkout
             and pay from the order confirmation page.
@@ -239,7 +236,7 @@ export function ShopifySetup({ merchant }: { merchant: MerchantInfo }) {
                         {submitting ? <Spinner size={12} /> : 'Connect and deploy'}
                       </button>
                       {isAlreadyConfigured && (
-                        <button className="btn btn-small btn-cancel" onClick={() => setShowWizard(false)} style={{ fontSize: 9 }}>
+                        <button className="btn btn-small btn-cancel" onClick={() => setShowWizard(false)} style={{ fontSize: 12 }}>
                           Cancel
                         </button>
                       )}
@@ -411,19 +408,16 @@ function Step({ index, title, active, done, onOpen, children }: {
 
 function StatusBadge({ state }: { state: DeployState }) {
   const map: Record<DeployState, { label: string; color: string }> = {
-    idle: { label: 'not configured', color: 'var(--cp-text-dim)' },
-    queued: { label: 'queued', color: 'var(--cp-yellow)' },
-    processing: { label: 'deploying', color: 'var(--cp-yellow)' },
-    deployed: { label: 'connected', color: 'var(--cp-green)' },
-    action_required: { label: 'action needed', color: 'var(--cp-orange)' },
-    failed: { label: 'failed', color: 'var(--cp-red)' },
+    idle: { label: 'Not connected', color: 'var(--cp-text-dim)' },
+    queued: { label: 'Queued', color: 'var(--cp-yellow)' },
+    processing: { label: 'Deploying', color: 'var(--cp-yellow)' },
+    deployed: { label: 'Connected', color: 'var(--cp-green)' },
+    action_required: { label: 'Action needed', color: 'var(--cp-orange)' },
+    failed: { label: 'Failed', color: 'var(--cp-red)' },
   };
   const { label, color } = map[state];
   return (
-    <span style={{
-      fontSize: 9, fontWeight: 600, letterSpacing: 0.5, color,
-      background: 'rgba(255,255,255,0.05)', padding: '2px 7px', borderRadius: 3,
-    }}>
+    <span className="status-badge" style={{ '--c': color } as React.CSSProperties}>
       {label}
     </span>
   );

@@ -1,7 +1,7 @@
 'use client';
 import { checkoutPath } from '@/lib/checkout-access';
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -24,6 +24,9 @@ const POSTab = dynamic(() => import('./tabs/POSTab').then(m => m.POSTab), { load
 const InvoicesTab = dynamic(() => import('./tabs/InvoicesTab').then(m => m.InvoicesTab), { loading });
 const BillingTab = dynamic(() => import('./tabs/BillingTab').then(m => m.BillingTab), { loading });
 const SettingsTab = dynamic(() => import('./tabs/SettingsTab').then(m => m.SettingsTab), { loading });
+const SecurityTab = dynamic(() => import('./tabs/SecurityTab').then(m => m.SecurityTab), { loading });
+const IntegrationsTab = dynamic(() => import('./tabs/IntegrationsTab').then(m => m.IntegrationsTab), { loading });
+const ApiKeysTab = dynamic(() => import('./tabs/ApiKeysTab').then(m => m.ApiKeysTab), { loading });
 const X402Tab = dynamic(() => import('./tabs/X402Tab').then(m => m.X402Tab), { loading });
 const WebhooksTab = dynamic(() => import('./tabs/WebhooksTab').then(m => m.WebhooksTab), { loading });
 const PaymentLinksTab = dynamic(() => import('./tabs/PaymentLinksTab').then(m => m.PaymentLinksTab), { loading });
@@ -31,12 +34,6 @@ const SubscriptionsTab = dynamic(() => import('./tabs/SubscriptionsTab').then(m 
 const CashOutTab = dynamic(() => import('./tabs/CashOutTab').then(m => m.CashOutTab), { loading });
 
 export type TabAction = 'add-product' | 'create-paylink' | 'create-link' | 'create-donation-link' | 'create-event' | 'import-luma' | null;
-
-export type TabNavigateOptions = {
-  action?: TabAction;
-  invoiceId?: string;
-  statusFilter?: string;
-};
 
 export default function DashboardClient({ merchant }: { merchant: MerchantInfo }) {
   const t = useTranslations('dashboard');
@@ -121,13 +118,11 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
   useEffect(() => {
     const needs: Partial<Record<Tab, (() => void)[]>> = {
       overview: [loadInvoices, loadEvents],
-      invoices: [loadInvoices, loadProducts],
       links: [loadProducts],
       products: [loadProducts],
       subscriptions: [loadProducts],
       pos: [loadProducts],
       events: [loadEvents],
-      billing: [loadInvoices],
       x402: [loadX402, loadSessions],
     };
     needs[tab]?.forEach(load => load());
@@ -151,7 +146,7 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
       if (document.visibilityState !== 'visible') return;
       void refreshMerchant();
       void loadBilling();
-      void loadInvoices();
+      if (tab === 'overview') void loadInvoices();
     };
     const interval = setInterval(refresh, 30_000);
     window.addEventListener('focus', refresh);
@@ -175,21 +170,22 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
 
   const checkoutOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 
-  const navigateTo = useCallback((target: Tab, options: TabNavigateOptions = {}) => {
-    setTabAction(options.action ?? null);
-    const href = options.invoiceId ? `${tabHref('invoices')}/${encodeURIComponent(options.invoiceId)}` : tabHref(target);
-    router.push(options.statusFilter ? `${href}?status=${encodeURIComponent(options.statusFilter)}` : href);
-  }, [router]);
+  const isTestnet = merchant.payment_address.startsWith('utest');
 
-  const setTab = navigateTo;
+  const navigate = useCallback((target: Tab, action: TabAction = null) => {
+    setTabAction(action);
+    router.push(tabHref(target));
+  }, [router]);
   const clearAction = useCallback(() => setTabAction(null), []);
 
-  const navigateWithAction = useCallback((target: Tab, action: TabAction = null) => {
-    navigateTo(target, { action });
-  }, [navigateTo]);
+  // A payment changes both the list and the totals.
+  const reloadHome = useCallback(() => {
+    void loadInvoices();
+    void refreshMerchant();
+  }, [loadInvoices, refreshMerchant]);
 
   return (
-    <div style={{ minHeight: '100vh', fontFamily: 'var(--font-geist-mono), monospace', fontSize: 13, lineHeight: 1.6 }}>
+    <>
       <DashboardNavbar
         merchant={merchant}
         zecRates={zecRates}
@@ -223,15 +219,13 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
         />
       )}
 
-      <PasskeyPrompt merchant={merchant} setTab={setTab} />
-
       <div className="dash-container">
         <div className="grid-layout">
           <DashboardSidebar
             merchant={merchant}
             tab={tab}
             billing={billing}
-            navigate={navigateWithAction}
+            navigate={navigate}
             isNewMerchant={merchant.stats.total_invoices === 0}
           />
 
@@ -240,18 +234,13 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
             {tab === 'overview' && (
               <OverviewTab
                 merchant={merchant}
-                products={products}
                 invoices={invoices}
                 loadingInvoices={loadingInvoices}
-                billing={billing}
                 zecRates={zecRates}
                 displayCurrency={displayCurrency}
-                setTab={setTab}
-                navigateTo={navigateTo}
-                navigateWithAction={navigateWithAction}
                 events={events}
-                hasLumaKey={merchant?.has_luma_key}
-                isTestnet={merchant.payment_address.startsWith('utest')}
+                navigate={navigate}
+                reload={reloadHome}
               />
             )}
             {tab === 'products' && (
@@ -272,7 +261,7 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
                 reloadEvents={loadEvents}
                 checkoutOrigin={checkoutOrigin}
                 hasLumaKey={merchant?.has_luma_key}
-                isTestnet={merchant.payment_address.startsWith('utest')}
+                isTestnet={isTestnet}
                 initialAction={tabAction}
                 clearAction={clearAction}
               />
@@ -286,29 +275,19 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
               />
             )}
             {tab === 'pos' && (
-              <POSTab
-                products={products}
-                loadingProducts={loadingProducts}
-                onGoToSettings={() => setTab('settings')}
-              />
+              <POSTab products={products} loadingProducts={loadingProducts} />
             )}
             {tab === 'subscriptions' && (
               <SubscriptionsTab products={products} />
             )}
             {tab === 'invoices' && (
               <InvoicesTab
-                invoices={invoices}
-                loadingInvoices={loadingInvoices}
-                reloadInvoices={loadInvoices}
-                products={products}
-                zecRates={zecRates}
                 displayCurrency={displayCurrency}
-                checkoutOrigin={checkoutOrigin}
+                isTestnet={isTestnet}
+                invoiceId={invoiceId}
+                initialStatus={statusFilter}
                 initialAction={tabAction}
-                initialInvoiceId={invoiceId}
-                initialStatusFilter={statusFilter}
                 clearAction={clearAction}
-                isTestnet={merchant.payment_address.startsWith('utest')}
               />
             )}
             {tab === 'billing' && (
@@ -318,7 +297,6 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
                 reloadBilling={loadBilling}
                 zecRates={zecRates}
                 displayCurrency={displayCurrency}
-                invoices={invoices}
               />
             )}
             {tab === 'settings' && (
@@ -329,18 +307,14 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
                 reloadMerchant={refreshMerchant}
               />
             )}
+            {tab === 'security' && <SecurityTab merchant={merchant} reloadMerchant={refreshMerchant} />}
+            {tab === 'integrations' && <IntegrationsTab merchant={merchant} reloadMerchant={refreshMerchant} />}
+            {tab === 'apiKeys' && <ApiKeysTab merchant={merchant} />}
             {tab === 'cashOut' && (
-              <CashOutTab
-                merchant={merchant}
-                zecRates={zecRates}
-                displayCurrency={displayCurrency}
-              />
+              <CashOutTab />
             )}
             {tab === 'webhooks' && (
-              <WebhooksTab
-                hasWebhookUrl={!!merchant.webhook_url}
-                onGoToSettings={() => setTab('settings')}
-              />
+              <WebhooksTab merchant={merchant} reloadMerchant={refreshMerchant} />
             )}
             {tab === 'x402' && (
               <X402Tab
@@ -350,60 +324,13 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
                 sessions={sessions}
                 loadingSessions={loadingSessions}
                 loadSessions={loadSessions}
-                zecRates={zecRates}
-                displayCurrency={displayCurrency}
-                isTestnet={merchant.payment_address.startsWith('utest')}
+                isTestnet={isTestnet}
               />
             )}
           </main>
         </div>
       </div>
-      <MobileBar tab={tab} navigate={navigateWithAction} />
-    </div>
-  );
-}
-
-function PasskeyPrompt({ merchant, setTab }: { merchant: MerchantInfo; setTab: (t: Tab) => void }) {
-  const t = useTranslations('dashboard.passkeyPrompt');
-  const [dismissed, setDismissed] = useState(false);
-
-  const show = useMemo(() => {
-    if (dismissed) return false;
-    if (merchant.has_passkeys) return false;
-    if (typeof window === 'undefined') return false;
-    if (!window.PublicKeyCredential) return false;
-    if (sessionStorage.getItem('cp_passkey_prompt_dismissed')) return false;
-    return true;
-  }, [merchant.has_passkeys, dismissed]);
-
-  if (!show) return null;
-
-  return (
-    <Banner
-      variant="info"
-      title={t('title')}
-      description={t('description')}
-      action={
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            onClick={() => setTab('settings')}
-            className="btn"
-            style={{ color: 'var(--cp-cyan)', borderColor: 'rgba(86,212,200,0.5)', fontSize: 10 }}
-          >
-            {t('setup')}
-          </button>
-          <button
-            onClick={() => {
-              setDismissed(true);
-              sessionStorage.setItem('cp_passkey_prompt_dismissed', '1');
-            }}
-            className="btn"
-            style={{ fontSize: 10, color: 'var(--cp-text-dim)' }}
-          >
-            {t('notNow')}
-          </button>
-        </div>
-      }
-    />
+      <MobileBar tab={tab} navigate={navigate} />
+    </>
   );
 }

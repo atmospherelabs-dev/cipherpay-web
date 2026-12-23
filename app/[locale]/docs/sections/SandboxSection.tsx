@@ -70,14 +70,14 @@ export default function SandboxSection() {
           Then send testnet ZEC to the displayed address from your testnet wallet.
         </Paragraph>
         <Paragraph>
-          The payment will be detected in the mempool within seconds, and confirmed after one block (~25 seconds).
+          The payment will be detected in the mempool within seconds, then confirmed by the network, usually within a couple of minutes.
           Your dashboard and checkout page update in real-time.
         </Paragraph>
       </Step>
 
       <Step n={4} title="Test your webhooks">
         <Paragraph>
-          Set up your webhook URL in the testnet dashboard settings.
+          Set your webhook URL in the testnet dashboard, under Developers → Webhooks.
           On testnet, <Code>http://</Code> URLs are accepted (for local development), so you can use tools
           like <a href="https://ngrok.com" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cp-cyan)', textDecoration: 'underline' }}>ngrok</a> to
           tunnel webhook calls to your local machine:

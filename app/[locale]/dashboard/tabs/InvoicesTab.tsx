@@ -1,485 +1,294 @@
 'use client';
-import { checkoutPath } from '@/lib/checkout-access';
 
-import { memo, useState, useEffect, useMemo } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { api, type Invoice, type Product, type ZecRates } from '@/lib/api';
-import type { TabAction } from '../DashboardClient';
+import { Link, useRouter } from '@/i18n/navigation';
+import { api, needsAttention, type Invoice, type InvoiceFilter } from '@/lib/api';
+import { fiatStr, invoiceRateLabel } from '@/lib/currency';
+import { checkoutPath } from '@/lib/checkout-access';
 import { CopyButton } from '@/components/CopyButton';
 import { Spinner } from '@/components/Spinner';
-import { RefundModal } from '../components/RefundModal';
-import { currencySymbol, fiatPrice, fiatStr, invoiceRateLabel, SUPPORTED_CURRENCIES } from '@/lib/currency';
 import { useToast } from '@/contexts/ToastContext';
+import type { TabAction } from '../DashboardClient';
+import { paymentHref, tabHref } from '../routes';
+import { RefundModal } from '../components/RefundModal';
+import { PaymentsTable } from '../components/PaymentsTable';
+import { QuickInvoice } from '../components/QuickInvoice';
+import { CheckoutLink, PaymentSteps, useLiveInvoice } from '../components/LiveInvoice';
+import { Status } from '../components/Status';
+import { invoiceKinds, invoiceTitle, isOverpaid, useDates, zec } from '../components/format';
+import { Shortfall } from './OverviewTab';
 
 interface InvoicesTabProps {
-  invoices: Invoice[];
-  loadingInvoices: boolean;
-  reloadInvoices: () => void;
-  products: Product[];
-  zecRates: ZecRates | null;
   displayCurrency: string;
-  checkoutOrigin: string;
-  initialAction?: TabAction;
-  initialInvoiceId?: string;
-  initialStatusFilter?: string;
-  clearAction?: () => void;
   isTestnet: boolean;
+  invoiceId?: string;
+  initialStatus?: string;
+  initialAction?: TabAction;
+  clearAction: () => void;
 }
 
-function getInvoiceType(inv: Invoice, recurringPriceIds: Set<string>): 'billing' | 'recurring' | 'payment' | 'donation' {
-  if (inv.is_donation) return 'donation';
-  if (inv.product_name === 'Fee Settlement') return 'billing';
-  if (inv.price_id && recurringPriceIds.has(inv.price_id)) return 'recurring';
-  return 'payment';
+export const InvoicesTab = memo(function InvoicesTab({ invoiceId, ...props }: InvoicesTabProps) {
+  return invoiceId ? <Payment key={invoiceId} id={invoiceId} {...props} /> : <Payments key={props.initialStatus} {...props} />;
+});
+
+const PAGE = 25;
+const STATUSES = ['paid', 'attention', 'pending', 'detected', 'underpaid', 'confirmed', 'expired', 'refunded'];
+const TYPES = ['payment', 'donation', 'recurring', 'ticket', 'luma'] as const;
+const DAYS = [7, 30, 90, 365];
+
+function csvCell(value: string | number | null | undefined): string {
+  const text = String(value ?? '');
+  // A leading formula character would run as a formula in a spreadsheet.
+  return `"${(/^\s*[=+\-@]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 }
 
-const TYPE_BADGE_STYLE = { color: 'var(--cp-text-muted)', bg: 'rgba(255,255,255,0.05)' };
+async function downloadCsv(filter: InvoiceFilter) {
+  const all: Invoice[] = [];
+  for (let total = 1; all.length < total;) {
+    const page = await api.invoicePage(filter, 100, all.length);
+    if (!page.invoices.length) break;
+    all.push(...page.invoices);
+    total = page.total;
+  }
+  const rows = [
+    ['Reference', 'Item', 'Status', 'Amount', 'Currency', 'Requested (ZEC)', 'Received (ZEC)', 'Rate at creation', 'Rate at confirmation', 'Fiat at confirmation', 'Created', 'Confirmed', 'Refunded', 'Refund TxID', 'TxID'],
+    ...all.map(inv => [
+      inv.memo_code, inv.product_name, inv.status, (inv.amount ?? inv.price_eur).toFixed(2), inv.amount != null ? inv.currency || 'EUR' : 'EUR',
+      (inv.price_zatoshis / 1e8).toFixed(8), (inv.received_zatoshis / 1e8).toFixed(8),
+      inv.zec_rate_at_creation?.toFixed(4), inv.confirmed_rate?.toFixed(4), inv.confirmed_fiat_amount?.toFixed(2),
+      inv.created_at, inv.confirmed_at, inv.refunded_at, inv.refund_txid, inv.detected_txid,
+    ]),
+  ];
+  const url = URL.createObjectURL(new Blob([rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cipherpay-payments-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
-export const InvoicesTab = memo(function InvoicesTab({
-  invoices, loadingInvoices, reloadInvoices, products, displayCurrency, checkoutOrigin,
-  initialAction, initialInvoiceId, initialStatusFilter, clearAction, isTestnet,
-}: InvoicesTabProps) {
-  const { showToast } = useToast();
+function Payments({ displayCurrency, initialStatus, initialAction, clearAction }: Omit<InvoicesTabProps, 'invoiceId'>) {
   const t = useTranslations('dashboard.invoices');
-  const te = useTranslations('dashboard.events');
-  const tc = useTranslations('common');
-  const sym = currencySymbol(displayCurrency);
-
-  const recurringPriceIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const p of products) {
-      for (const price of (p.prices || [])) {
-        if (price.price_type === 'recurring') ids.add(price.id);
-      }
-    }
-    return ids;
-  }, [products]);
-
-  const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null);
-  const [refundingInvoiceId, setRefundingInvoiceId] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
-
-  const [showPayLinkForm, setShowPayLinkForm] = useState(false);
+  const ts = useTranslations('dashboard.status');
+  const { showToast } = useToast();
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState('');
+  const [days, setDays] = useState('');
+  const [filter, setFilter] = useState<InvoiceFilter>({ status: initialStatus ?? '' });
+  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState<{ invoices: Invoice[]; total: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const request = useRef(0);
 
   useEffect(() => {
-    if (initialAction === 'create-paylink') {
-      setShowPayLinkForm(true);
-      clearAction?.();
-    }
+    if (initialAction !== 'create-paylink') return;
+    setCreating(true);
+    clearAction();
   }, [initialAction, clearAction]);
 
+  const change = useCallback((next: InvoiceFilter) => { setFilter(f => ({ ...f, ...next })); setOffset(0); }, []);
+
   useEffect(() => {
-    if (initialStatusFilter) {
-      setStatusFilter(initialStatusFilter);
-    }
-    if (initialInvoiceId && !loadingInvoices) {
-      setExpandedInvoice(initialInvoiceId);
-      requestAnimationFrame(() => {
-        document.getElementById(`invoice-${initialInvoiceId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    }
-    if (initialInvoiceId || initialStatusFilter) {
-      clearAction?.();
-    }
-  }, [initialInvoiceId, initialStatusFilter, clearAction, loadingInvoices]);
-  const [payLinkAmount, setPayLinkAmount] = useState('');
-  const [payLinkDesc, setPayLinkDesc] = useState('');
-  const [payLinkCurrency, setPayLinkCurrency] = useState<string>(displayCurrency);
-  const [payLinkCreating, setPayLinkCreating] = useState(false);
-  const [payLinkResult, setPayLinkResult] = useState<string | null>(null);
+    if (search === (filter.q ?? '')) return;
+    const timer = setTimeout(() => change({ q: search }), 300);
+    return () => clearTimeout(timer);
+  }, [search, filter.q, change]);
 
-  const createPaymentLink = async () => {
-    const amount = parseFloat(payLinkAmount);
-    if (!amount || amount <= 0) {
-      showToast(t('toastValidAmount'), true);
-      return;
-    }
-    setPayLinkCreating(true);
+  const load = useCallback(async () => {
+    const id = ++request.current;
     try {
-      const resp = await api.createInvoice({
-        product_name: payLinkDesc || undefined,
-        amount: Math.round(amount * 100) / 100,
-        currency: payLinkCurrency,
-      });
-      const link = `${checkoutOrigin}${checkoutPath(resp.invoice_id)}`;
-      setPayLinkResult(link);
-      reloadInvoices();
-      showToast(t('toastLinkCreated'));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : t('toastFailedCreateLink'), true);
+      const result = await api.invoicePage(filter, PAGE, offset);
+      if (id === request.current) { setPage(result); setFailed(false); }
+    } catch {
+      if (id === request.current) setFailed(true);
     }
-    setPayLinkCreating(false);
+  }, [filter, offset]);
+
+  // Refresh quietly while the tab is visible, so new payments appear.
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 30_000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const filtered = !!(filter.status || filter.type || filter.q || filter.from);
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <h1>{t('title')}</h1>
+        <div className="row">
+          {!!page?.total && (
+            <button type="button" className="btn" disabled={exporting} onClick={async () => {
+              setExporting(true);
+              try { await downloadCsv(filter); } catch { showToast(t('exportFailed'), true); }
+              setExporting(false);
+            }}>{exporting ? t('exporting') : t('exportCsv')}</button>
+          )}
+          <button type="button" className="btn" aria-expanded={creating} onClick={() => setCreating(!creating)}>{creating ? t('closeForm') : t('newInvoice')}</button>
+        </div>
+      </div>
+
+      {creating && (
+        <div className="card stack">
+          <h2>{t('createPaymentLink')}</h2>
+          <QuickInvoice autoFocus displayCurrency={displayCurrency} onCreated={id => router.push(paymentHref(id))} />
+        </div>
+      )}
+
+      <div className="filters">
+        <input type="search" className="input" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
+        <select className="input" value={filter.status} onChange={e => change({ status: e.target.value })} aria-label={t('status')}>
+          <option value="">{t('allStatuses')}</option>
+          {STATUSES.map(s => <option key={s} value={s}>{s === 'attention' ? t('attention') : ts(s)}</option>)}
+        </select>
+        <select className="input" value={filter.type ?? ''} onChange={e => change({ type: e.target.value as InvoiceFilter['type'] })} aria-label={t('type')}>
+          <option value="">{t('allTypes')}</option>
+          {TYPES.map(k => <option key={k} value={k}>{t(`types.${k}`)}</option>)}
+        </select>
+        <select className="input" value={days} aria-label={t('date')} onChange={e => {
+          setDays(e.target.value);
+          change({ from: e.target.value ? new Date(Date.now() - Number(e.target.value) * 86_400_000).toISOString().slice(0, 19) + 'Z' : '' });
+        }}>
+          <option value="">{t('anyDate')}</option>
+          {DAYS.map(d => <option key={d} value={d}>{t('lastDays', { days: d })}</option>)}
+        </select>
+      </div>
+
+      {failed && <div className="card card-tight row-between" role="alert"><span>{t('loadFailed')}</span><button type="button" className="btn" onClick={load}>{t('tryAgain')}</button></div>}
+      {!page ? !failed && <div className="empty-state"><Spinner size={20} /></div>
+        : page.invoices.length === 0 ? (
+          <div className="card empty-state">
+            <h2>{filtered ? t('noMatches') : t('noInvoices')}</h2>
+            <p>{filtered ? t('noMatchesHint') : t('noInvoicesHint')}</p>
+            {filtered
+              ? <button type="button" className="btn" onClick={() => { setSearch(''); setDays(''); setFilter({ status: '' }); setOffset(0); }}>{t('clearFilters')}</button>
+              : !creating && <button type="button" className="btn-primary" onClick={() => setCreating(true)}>{t('createLink')}</button>}
+          </div>
+        ) : (
+          <>
+            <div className="card table-card"><PaymentsTable invoices={page.invoices} displayCurrency={displayCurrency} /></div>
+            <div className="row-between muted">
+              <span>{t('range', { from: offset + 1, to: offset + page.invoices.length, total: page.total })}</span>
+              {page.total > PAGE && (
+                <div className="row">
+                  <button type="button" className="btn" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>{t('previous')}</button>
+                  <button type="button" className="btn" disabled={offset + PAGE >= page.total} onClick={() => setOffset(offset + PAGE)}>{t('next')}</button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+    </div>
+  );
+}
+
+function Payment({ id, displayCurrency, isTestnet }: Omit<InvoicesTabProps, 'invoiceId'> & { id: string }) {
+  const t = useTranslations('dashboard.invoices');
+  const [invoice, setInvoice] = useState<Invoice | null | undefined>();
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    try { setInvoice(await api.myInvoice(id)); setFailed(false); } catch { setFailed(true); }
+  }, [id]);
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <div className="stack">
+      <div><Link href={tabHref('invoices')} className="link">← {t('title')}</Link></div>
+      {invoice ? <PaymentDetail invoice={invoice} reload={load} displayCurrency={displayCurrency} isTestnet={isTestnet} />
+        : failed ? <div className="card card-tight row-between" role="alert"><span>{t('loadFailed')}</span><button type="button" className="btn" onClick={load}>{t('tryAgain')}</button></div>
+        : invoice === null ? <div className="card empty-state"><h2>{t('notFound')}</h2><p>{t('notFoundHint')}</p></div>
+        : <div className="empty-state"><Spinner size={20} /></div>}
+    </div>
+  );
+}
+
+function TxLink({ txid, isTestnet }: { txid: string; isTestnet: boolean }) {
+  return (
+    <span className="row" style={{ gap: 8 }}>
+      <a className="link mono" href={`https://${isTestnet ? 'testnet.' : ''}zecblock.com/tx/${txid}`} target="_blank" rel="noopener noreferrer">{txid.slice(0, 10)}…{txid.slice(-6)}</a>
+      <CopyButton text={txid} label="" />
+    </span>
+  );
+}
+
+function PaymentDetail({ invoice, reload, displayCurrency, isTestnet }: { invoice: Invoice; reload: () => void; displayCurrency: string; isTestnet: boolean }) {
+  const t = useTranslations('dashboard.invoices');
+  const { showToast } = useToast();
+  const { dateTime } = useDates();
+  const [refunding, setRefunding] = useState(false);
+  const inv = useLiveInvoice(invoice, reload);
+  const waiting = inv.status === 'draft' || inv.status === 'pending' || inv.status === 'underpaid';
+  const overpaid = isOverpaid(inv);
+  const settlement = inv.product_name === 'Fee Settlement';
+  const kinds = [...invoiceKinds(inv, t), settlement && t('platform')].filter(Boolean);
+
+  const cancel = async () => {
+    if (!confirm(t('confirmCancel'))) return;
+    try { await api.cancelInvoice(inv.id); showToast(t('toastCancelled')); } catch { showToast(t('toastFailedCancel'), true); }
+    reload();
   };
 
-  const cancelInvoice = async (id: string) => {
-    try { await api.cancelInvoice(id); reloadInvoices(); showToast(t('toastCancelled')); }
-    catch { showToast(t('toastFailedCancel'), true); }
-  };
-
-  const exportInvoicesCSV = () => {
-    const headers = ['Reference', 'Product', 'Status', 'Amount', 'Currency', 'Price (ZEC)', 'Received (ZEC)', 'Rate at Creation', 'Rate at Confirmation', 'Fiat at Confirmation', 'Created', 'Confirmed', 'Refunded', 'Refund TxID', 'TxID'];
-    const rows = invoices.map(inv => [
-      inv.memo_code,
-      inv.product_name || '',
-      inv.status,
-      fiatPrice(inv, displayCurrency).toFixed(2),
-      inv.amount != null ? inv.currency || 'EUR' : displayCurrency === 'USD' && inv.price_usd ? 'USD' : 'EUR',
-      inv.price_zec.toFixed(8),
-      inv.received_zatoshis > 0 ? (inv.received_zatoshis / 1e8).toFixed(8) : '',
-      inv.zec_rate_at_creation?.toFixed(4) ?? '',
-      inv.confirmed_rate?.toFixed(4) ?? '',
-      inv.confirmed_fiat_amount?.toFixed(2) ?? '',
-      inv.created_at,
-      inv.confirmed_at || '',
-      inv.refunded_at || '',
-      inv.refund_txid || '',
-      inv.detected_txid || '',
-    ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `cipherpay-invoices-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const timeline = [
+    [inv.created_at, t('timelineCreated')],
+    [inv.detected_at, t('timelineDetected')],
+    [inv.confirmed_at, t('timelineConfirmed')],
+    [inv.refunded_at, t('timelineRefunded')],
+    [!inv.confirmed_at && !inv.refunded_at && inv.status !== 'detected' ? inv.expires_at : null, inv.status === 'expired' ? t('timelineExpired') : t('timelineExpires')],
+  ].filter((e): e is [string, string] => !!e[0]);
 
   return (
     <>
-      <div className="panel">
-        <div className="panel-header">
-          <span className="panel-title">{t('title')}</span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button onClick={() => { setShowPayLinkForm(!showPayLinkForm); setPayLinkResult(null); }} className="btn btn-small">
-              {showPayLinkForm ? tc('cancel') : t('paymentLink')}
-            </button>
-            {invoices.length > 0 && (
-              <button onClick={exportInvoicesCSV} className="btn btn-small">{t('exportCsv')}</button>
-            )}
-            <button onClick={reloadInvoices} className="btn btn-small">{tc('refresh')}</button>
-          </div>
-        </div>
-        <div className="panel-subtitle">
-          {t('subtitle')}
-        </div>
-
-        {showPayLinkForm && (
-          <div className="panel-body" style={{ borderBottom: '1px solid var(--cp-border)' }}>
-            <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', letterSpacing: 1, marginBottom: 8 }}>{t('createPaymentLink')}</div>
-            <div className="form-group">
-              <label className="form-label">{t('amountLabel')}</label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input type="number" value={payLinkAmount} onChange={(e) => setPayLinkAmount(e.target.value)} placeholder="50.00" step="any" min="0.001" className="input" style={{ flex: 1 }} />
-                <select
-                  value={payLinkCurrency}
-                  onChange={(e) => setPayLinkCurrency(e.target.value)}
-                  className="input"
-                  style={{ width: 80, textAlign: 'center' }}
-                >
-                  {SUPPORTED_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="form-group">
-              <label className="form-label">{t('descLabel')}</label>
-              <input type="text" value={payLinkDesc} onChange={(e) => setPayLinkDesc(e.target.value)} placeholder={t('descPlaceholder')} className="input" />
-            </div>
-            <button onClick={createPaymentLink} disabled={payLinkCreating} className="btn-primary" style={{ width: '100%', opacity: payLinkCreating ? 0.5 : 1 }}>
-              {payLinkCreating ? t('creatingLink') : t('createLink')}
-            </button>
-            {payLinkResult && (
-              <div style={{ marginTop: 12, background: 'var(--cp-bg)', border: '1px solid var(--cp-green)', borderRadius: 4, padding: 12 }}>
-                <div style={{ fontSize: 10, letterSpacing: 1, color: 'var(--cp-green)', marginBottom: 6 }}>{t('linkReady')}</div>
-                <div style={{ fontSize: 10, color: 'var(--cp-text)', wordBreak: 'break-all', fontFamily: 'monospace', marginBottom: 8 }}>
-                  {payLinkResult}
-                </div>
-                <CopyButton text={payLinkResult} label={t('copyLink')} />
-              </div>
-            )}
-          </div>
-        )}
-
-        {!loadingInvoices && invoices.length > 0 && (() => {
-          const hasEvents = invoices.some(i => !!i.is_event);
-          const hasLuma = invoices.some(i => !!i.is_luma);
-          const hasRecurring = invoices.some(i => getInvoiceType(i, recurringPriceIds) === 'recurring');
-          const hasDonations = invoices.some(i => !!i.is_donation);
-          const typeFilters: { key: string; label: string; match: (i: Invoice) => boolean }[] = [
-            { key: 'all', label: t('typeAll'), match: () => true },
-            { key: 'payments', label: t('typeOneTime'), match: (i) => !i.is_event && !i.is_donation && getInvoiceType(i, recurringPriceIds) === 'payment' },
-          ];
-          if (hasDonations) typeFilters.push({ key: 'donations', label: 'DONATIONS', match: (i) => !!i.is_donation });
-          if (hasRecurring) typeFilters.push({ key: 'recurring', label: t('typeRecurring'), match: (i) => getInvoiceType(i, recurringPriceIds) === 'recurring' });
-          if (hasEvents) typeFilters.push({ key: 'tickets', label: t('typeTickets'), match: (i) => !!i.is_event && !i.is_luma });
-          if (hasLuma) typeFilters.push({ key: 'luma', label: t('typeLuma'), match: (i) => !!i.is_luma });
-
-          const statuses = ['all', ...Array.from(new Set(invoices.map(i => i.status)))];
-          return (
-            <div style={{ padding: '0 18px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {typeFilters.length > 2 && (
-                <div className="dash-filter-pills" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {typeFilters.map(tf => {
-                    const isActive = typeFilter === tf.key;
-                    const count = invoices.filter(tf.match).length;
-                    return (
-                      <button
-                        key={tf.key}
-                        onClick={() => setTypeFilter(tf.key)}
-                        style={{
-                          background: isActive ? 'rgba(255,255,255,0.06)' : 'transparent',
-                          border: `1px solid ${isActive ? 'var(--cp-text-dim)' : 'var(--cp-border)'}`,
-                          borderRadius: 4, padding: '3px 8px', cursor: 'pointer',
-                          fontSize: 9, fontFamily: 'inherit', letterSpacing: 0.5,
-                          color: isActive ? 'var(--cp-text)' : 'var(--cp-text-dim)',
-                          transition: 'all 0.15s',
-                        }}
-                      >
-                        {tf.label} <span style={{ opacity: 0.5, marginInlineStart: 2 }}>{count}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <div className="dash-filter-pills" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {statuses.map(s => {
-                  const isActive = statusFilter === s;
-                  const count = s === 'all' ? invoices.length : invoices.filter(i => i.status === s).length;
-                  return (
-                    <button
-                      key={s}
-                      onClick={() => setStatusFilter(s)}
-                      style={{
-                        background: isActive ? 'rgba(255,255,255,0.06)' : 'transparent',
-                        border: `1px solid ${isActive ? 'var(--cp-text-dim)' : 'var(--cp-border)'}`,
-                        borderRadius: 4, padding: '3px 8px', cursor: 'pointer',
-                        fontSize: 9, fontFamily: 'inherit', letterSpacing: 0.5,
-                        color: isActive ? 'var(--cp-text)' : 'var(--cp-text-dim)',
-                        transition: 'all 0.15s',
-                      }}
-                    >
-                      {s.toUpperCase()} <span style={{ opacity: 0.5, marginInlineStart: 2 }}>{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
-
-        {loadingInvoices ? (
-          <div className="empty-state">
-            <Spinner />
-          </div>
-        ) : invoices.length === 0 ? (
-          <div className="empty-state">
-            <div className="icon">&#9744;</div>
-            <div>{t('noInvoices')}</div>
-          </div>
-        ) : (
-          invoices.filter(inv => {
-            if (inv.product_name === 'Fee Settlement') return false;
-            if (statusFilter === 'attention') {
-              if (!['pending', 'detected', 'underpaid'].includes(inv.status)) return false;
-            } else if (statusFilter !== 'all' && inv.status !== statusFilter) {
-              return false;
-            }
-            if (typeFilter === 'payments') return !inv.is_event && getInvoiceType(inv, recurringPriceIds) === 'payment';
-            if (typeFilter === 'recurring') return getInvoiceType(inv, recurringPriceIds) === 'recurring';
-            if (typeFilter === 'tickets') return inv.is_event && !inv.is_luma;
-            if (typeFilter === 'luma') return !!inv.is_luma;
-            return true;
-          }).map((inv) => {
-            const priceStr = fiatStr(inv, displayCurrency);
-            const isExpanded = expandedInvoice === inv.id;
-            const isOverpaid = !inv.is_crosschain && inv.received_zatoshis > inv.price_zatoshis + 1000 && inv.price_zatoshis > 0;
-            const invType = getInvoiceType(inv, recurringPriceIds);
-            const typeBadge = TYPE_BADGE_STYLE;
-            return (
-              <div key={inv.id} id={`invoice-${inv.id}`} className="invoice-card" style={{ cursor: 'pointer' }} onClick={() => setExpandedInvoice(isExpanded ? null : inv.id)}>
-                <div className="invoice-header">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
-                    <span style={{ fontSize: 10, color: 'var(--cp-text-dim)', transition: 'transform 0.15s', transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)', display: 'inline-block' }}>▸</span>
-                    <span className="invoice-id">{inv.memo_code}</span>
-                    {inv.is_crosschain && <span className="status-badge" style={{ color: 'var(--cp-cyan)', border: '1px solid var(--cp-border)', fontSize: 9 }}>{t('crosschain')}</span>}
-                    {(() => {
-                      const badgeLabel = inv.is_luma ? te('lumaBadge')
-                        : inv.is_event ? te('ticketBadge')
-                        : invType === 'donation' ? 'DONATION'
-                        : invType === 'billing' ? t('platform')
-                        : invType === 'recurring' ? t('recurring')
-                        : null;
-                      return badgeLabel ? (
-                        <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: 0.5, color: typeBadge.color, background: typeBadge.bg, padding: '1px 6px', borderRadius: 3 }}>
-                          {badgeLabel}
-                        </span>
-                      ) : null;
-                    })()}
-                    <span style={{ fontSize: 10, color: 'var(--cp-text-dim)' }}>
-                      {new Date(inv.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    {isOverpaid && inv.status === 'confirmed' && (
-                      <span className="status-badge" style={{ background: 'rgba(249,115,22,0.15)', color: 'var(--cp-orange)', border: '1px solid rgba(249,115,22,0.3)', fontSize: 9 }}>{t('overpaid')}</span>
-                    )}
-                    <span className={`status-badge status-${inv.status}`}>{inv.status.toUpperCase()}</span>
-                  </div>
-                </div>
-                <div className="invoice-meta" style={{ justifyContent: 'space-between' }}>
-                  <span>{inv.product_name || '—'}{inv.price_label ? ` · ${inv.price_label}` : ''}{inv.size ? ` ${inv.size}` : ''}</span>
-                  <span><strong>{priceStr}</strong> / {inv.price_zec.toFixed(4)} ZEC</span>
-                </div>
-
-                {isExpanded && (
-                  <div onClick={(e) => e.stopPropagation()} style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--cp-border)' }}>
-                    <div className="stat-row">
-                      <span style={{ color: 'var(--cp-text-muted)' }}>{t('reference')}</span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {inv.memo_code} <CopyButton text={inv.memo_code} label="" />
-                      </span>
-                    </div>
-
-                    {inv.received_zatoshis > 0 && (
-                      <div className="stat-row">
-                        <span style={{ color: isOverpaid ? 'var(--cp-orange)' : 'var(--cp-cyan)' }}>{t('received')}</span>
-                        <span style={{ color: isOverpaid ? 'var(--cp-orange)' : 'var(--cp-cyan)', fontWeight: 600 }}>
-                          {(inv.received_zatoshis / 1e8).toFixed(8)} ZEC
-                        </span>
-                      </div>
-                    )}
-                    <div className="stat-row">
-                      <span style={{ color: 'var(--cp-text-muted)' }}>{t('rateAtCreation')}</span>
-                      <span>{invoiceRateLabel(inv)}</span>
-                    </div>
-
-                    {inv.product_name && (
-                      <div className="stat-row">
-                        <span style={{ color: 'var(--cp-text-muted)' }}>{inv.is_donation ? t('campaign') : t('product')}</span>
-                        <span>{inv.product_name}{inv.size ? ` · ${inv.size}` : ''}</span>
-                      </div>
-                    )}
-
-                    {inv.price_label && (
-                      <div className="stat-row">
-                        <span style={{ color: 'var(--cp-text-muted)' }}>{t('ticketTier')}</span>
-                        <span>{inv.price_label}</span>
-                      </div>
-                    )}
-
-                    <div className="section-title" style={{ marginTop: 12 }}>{t('timeline')}</div>
-                    <div className="stat-row">
-                      <span style={{ color: 'var(--cp-text-muted)' }}>{t('created')}</span>
-                      <span style={{ fontSize: 10 }}>{new Date(inv.created_at).toLocaleString()}</span>
-                    </div>
-                    {inv.detected_at && (
-                      <div className="stat-row">
-                        <span style={{ color: 'var(--cp-text-muted)' }}>{t('detected')}</span>
-                        <span style={{ fontSize: 10 }}>{new Date(inv.detected_at).toLocaleString()}</span>
-                      </div>
-                    )}
-                    {inv.detected_txid && (
-                      <div className="stat-row">
-                        <span style={{ color: 'var(--cp-text-muted)' }}>{t('txid')}</span>
-                        <a
-                          href={`${isTestnet ? 'https://testnet.zecblock.com' : 'https://zecblock.com'}/tx/${inv.detected_txid}`}
-                          target="_blank" rel="noopener noreferrer"
-                          className="text-link"
-                          style={{ fontSize: 10, fontFamily: 'var(--font-geist-mono), monospace' }}
-                        >
-                          {inv.detected_txid.substring(0, 16)}...
-                        </a>
-                      </div>
-                    )}
-                    {inv.confirmed_at && (
-                      <div className="stat-row">
-                        <span style={{ color: 'var(--cp-green)' }}>{t('confirmed')}</span>
-                        <span style={{ fontSize: 10 }}>{new Date(inv.confirmed_at).toLocaleString()}</span>
-                      </div>
-                    )}
-                    {inv.refunded_at && (
-                      <div className="stat-row">
-                        <span style={{ color: 'var(--cp-yellow)' }}>{t('refunded')}</span>
-                        <span style={{ fontSize: 10 }}>{new Date(inv.refunded_at).toLocaleString()}</span>
-                      </div>
-                    )}
-                    {!inv.confirmed_at && !inv.refunded_at && (
-                      <div className="stat-row">
-                        <span style={{ color: 'var(--cp-text-muted)' }}>{t('expires')}</span>
-                        <span style={{ fontSize: 10 }}>{new Date(inv.expires_at).toLocaleString()}</span>
-                      </div>
-                    )}
-
-                    {inv.refund_address && (inv.status === 'confirmed' || inv.status === 'refunded') && (
-                      <>
-                        <div className="section-title" style={{ marginTop: 12 }}>{t('refundAddress')}</div>
-                        <div className="stat-row">
-                          <span style={{ fontSize: 9, color: 'var(--cp-yellow)', wordBreak: 'break-all', maxWidth: '80%' }}>
-                            {inv.refund_address}
-                          </span>
-                          <CopyButton text={inv.refund_address} label="" />
-                        </div>
-                        {inv.status !== 'refunded' && (
-                          <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', marginTop: 4 }}>
-                            {t('refundInstructions')}
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    {inv.refund_txid && (
-                      <>
-                        <div className="section-title" style={{ marginTop: 12 }}>{t('refundTxid')}</div>
-                        <div className="stat-row">
-                          <a
-                            href={`${isTestnet ? 'https://testnet.zecblock.com' : 'https://zecblock.com'}/tx/${inv.refund_txid}`}
-                            target="_blank" rel="noopener noreferrer"
-                            className="text-link"
-                            style={{ fontSize: 9, fontFamily: 'var(--font-geist-mono), monospace' }}
-                          >
-                            {inv.refund_txid.substring(0, 20)}...
-                          </a>
-                        </div>
-                      </>
-                    )}
-
-                    <div className="stat-row" style={{ marginTop: 12 }}>
-                      <CopyButton text={`${checkoutOrigin}${checkoutPath(inv.id, inv.checkout_token)}`} label={t('paymentLinkLabel')} />
-                      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                        {inv.status === 'confirmed' && (
-                          <button
-                            onClick={() => setRefundingInvoiceId(inv.id)}
-                            style={{ background: 'none', border: 'none', color: 'var(--cp-yellow)', cursor: 'pointer', fontSize: 9, letterSpacing: 1, fontFamily: 'inherit', padding: 0, opacity: 0.7 }}
-                          >
-                            {t('refund')}
-                          </button>
-                        )}
-                        {inv.status === 'pending' && inv.product_name !== 'Fee Settlement' && (
-                          <button
-                            onClick={() => cancelInvoice(inv.id)}
-                            style={{ background: 'none', border: 'none', color: 'var(--cp-red, #ef4444)', cursor: 'pointer', fontSize: 9, letterSpacing: 1, fontFamily: 'inherit', padding: 0, opacity: 0.7 }}
-                          >
-                            {t('cancelInvoice')}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
+      <div className="row-between" style={{ alignItems: 'flex-start' }}>
+        <div><h1 className="amount">{fiatStr(inv, displayCurrency)}</h1><div className="muted">{[invoiceTitle(inv), ...kinds].join(' · ')}</div></div>
+        <Status status={inv.status} />
       </div>
 
-      {refundingInvoiceId && (
-        <RefundModal
-          invoiceId={refundingInvoiceId}
-          onClose={() => setRefundingInvoiceId(null)}
-          onRefunded={reloadInvoices}
-        />
+      {(waiting || inv.status === 'detected') && (
+        <div className="card stack">
+          <PaymentSteps status={inv.status} />
+          {waiting && <CheckoutLink invoice={invoice} />}
+        </div>
       )}
+      {needsAttention(inv) && <div className="card stack-s"><h2>{t('partialTitle')}</h2><p className="muted">{t('partialHint')}</p><Shortfall invoice={inv} /></div>}
+
+      <div className="card">
+        <dl className="details">
+          {!needsAttention(inv) && <>
+            <dt>{t('requested')}</dt><dd className="mono">{zec(inv.price_zatoshis)}</dd>
+            <dt>{t('received')}</dt><dd className="mono">{zec(inv.received_zatoshis)}{overpaid && <> <Status status="overpaid" /></>}</dd>
+          </>}
+          <dt>{t('rateAtCreation')}</dt><dd className="mono">{invoiceRateLabel(inv)}</dd>
+          <dt>{t('reference')}</dt><dd className="row mono" style={{ gap: 8 }}>{inv.memo_code}<CopyButton text={inv.memo_code} label="" /></dd>
+          {inv.detected_txid && <><dt>{t('transaction')}</dt><dd><TxLink txid={inv.detected_txid} isTestnet={isTestnet} /></dd></>}
+          {inv.refund_txid && <><dt>{t('refundTxid')}</dt><dd><TxLink txid={inv.refund_txid} isTestnet={isTestnet} /></dd></>}
+        </dl>
+      </div>
+
+      <div className="card stack-s">
+        <h2>{t('timeline')}</h2>
+        <dl className="details">
+          {timeline.map(([at, label]) => <div key={label} style={{ display: 'contents' }}><dt>{dateTime(at)}</dt><dd>{label}</dd></div>)}
+        </dl>
+      </div>
+
+      {inv.refund_address && ['confirmed', 'refunded'].includes(inv.status) && (
+        <div className="card stack-s">
+          <h2>{t('refundAddress')}</h2>
+          {inv.status !== 'refunded' && <p className="muted">{t('refundInstructions')}</p>}
+          <div className="copy-box">{inv.refund_address}</div>
+          <div><CopyButton text={inv.refund_address} label={t('copyAddress')} /></div>
+        </div>
+      )}
+
+      <div className="row actions">
+        {!waiting && <button type="button" className="btn" onClick={async () => { await navigator.clipboard.writeText(`${window.location.origin}${checkoutPath(inv.id, invoice.checkout_token)}`); showToast(t('linkCopied')); }}>{t('copyCheckout')}</button>}
+        {inv.status === 'confirmed' && !settlement && <button type="button" className="btn" onClick={() => setRefunding(true)}>{t('recordRefund')}</button>}
+        {inv.status === 'pending' && !settlement && <button type="button" className="btn btn-danger" onClick={cancel}>{t('cancelInvoice')}</button>}
+      </div>
+      {refunding && <RefundModal invoiceId={inv.id} onClose={() => setRefunding(false)} onRefunded={reload} />}
     </>
   );
-});
+}

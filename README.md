@@ -55,18 +55,18 @@ app/
     ├── admin/                     # Admin dashboard
     └── dashboard/
         ├── DashboardClient.tsx    # Main dashboard shell
+        ├── routes.ts              # Every dashboard page and its URL
+        ├── dashboard.css          # Dashboard styles, all scoped under .dash
         ├── login/                 # Merchant login
         ├── register/              # Merchant registration
         ├── recover/               # Account recovery
-        ├── components/            # Navbar, sidebar, refund modal
+        ├── components/            # Navigation, payment status, tables, settings rows, refund modal
         └── tabs/
-            ├── OverviewTab.tsx    # Dashboard home — stats, recent invoices, setup checklist
-            ├── ProductsTab.tsx   # Product CRUD, pricing, API integration snippets
-            ├── InvoicesTab.tsx   # Invoice list with status filters, ZecBlock links
-            ├── POSTab.tsx        # Point of sale — tap-to-add product grid
-            ├── BillingTab.tsx    # Usage fees, settlement history
-            ├── X402Tab.tsx       # HTTP 402 payment verifications
-            └── SettingsTab.tsx   # Store config, webhooks, API keys, recovery email
+            ├── OverviewTab.tsx    # Home — first payment, totals, recent payments
+            ├── InvoicesTab.tsx    # Payments — list, filters, CSV, payment detail
+            ├── ProductsTab, PaymentLinksTab, SubscriptionsTab, EventsTab, POSTab   # Sell
+            ├── ApiKeysTab, WebhooksTab, X402Tab                                    # Developers
+            └── SettingsTab, SecurityTab, IntegrationsTab, BillingTab, CashOutTab   # Settings
 
 components/
 ├── SiteHeader.tsx                 # Shared header for public pages

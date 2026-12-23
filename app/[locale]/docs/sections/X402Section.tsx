@@ -230,7 +230,7 @@ if (result.valid) {
         </Paragraph>
         <Paragraph>
           For agent integrations, mint a <Strong>restricted key</Strong> (<Code>cpay_rk_...</Code>) from
-          Dashboard → Settings → Scoped Keys. Restricted keys can verify x402, manage sessions, and
+          Dashboard → Developers → API keys. Restricted keys can verify x402, manage sessions, and
           create invoices but cannot change account settings or revoke other keys — much safer to hand
           to an AI agent. See <Strong>Reference → API Keys</Strong>.
         </Paragraph>
@@ -372,7 +372,7 @@ app.get('/api/premium/data', (req, res) => {
 
       <SectionTitle>Verification history</SectionTitle>
       <Paragraph>
-        All verification calls are logged and accessible via the dashboard (Agentic Payments tab) or the history endpoint.
+        All verification calls are logged and accessible via the dashboard (Developers → Agentic payments) or the history endpoint.
         Each entry shows which protocol was used (x402 or MPP), the amount, and the verification result.
       </Paragraph>
       <CodeBlock lang="bash" code={`curl https://api.cipherpay.app/api/merchants/me/x402/history \\

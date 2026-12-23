@@ -14,7 +14,7 @@ export default function WebhooksSection() {
       <SectionTitle>Setting up webhooks</SectionTitle>
       <Step n={1} title="Configure your webhook URL">
         <Paragraph>
-          In your CipherPay dashboard → Settings, enter the URL where you want to receive webhook notifications.
+          In Dashboard → Developers → Webhooks, enter the URL where you want to receive webhook notifications.
           For example: <Code>https://mystore.com/api/cipherpay-webhook</Code>
         </Paragraph>
         <Paragraph>
@@ -25,8 +25,8 @@ export default function WebhooksSection() {
 
       <Step n={2} title="Copy your webhook secret">
         <Paragraph>
-          In the same settings page, you&apos;ll see a <Strong>Webhook Secret</Strong> (starts with <Code>whsec_</Code>).
-          Copy this — you&apos;ll need it to verify that incoming webhooks are really from CipherPay and not an attacker.
+          Your <Strong>webhook secret</Strong> (starts with <Code>whsec_</Code>) is shown once, when you register.
+          If you did not keep it, click <Strong>Regenerate</Strong> on the same page and copy the new one. You&apos;ll need it to verify that incoming webhooks are really from CipherPay and not an attacker.
         </Paragraph>
         <Callout type="warning">
           Always verify webhook signatures. Without verification, anyone could send fake webhook requests to your server
@@ -52,7 +52,7 @@ export default function WebhooksSection() {
           <tbody>
             {[
               { event: 'detected', when: 'Payment found in the Zcash mempool (unconfirmed)', action: 'Show "payment received" to the user. Do not ship yet.' },
-              { event: 'confirmed', when: 'Payment confirmed in a mined block', action: 'Fulfill the order. This is the safe event to act on.' },
+              { event: 'confirmed', when: 'Payment has enough block confirmations', action: 'Fulfill the order. This is the safe event to act on.' },
               { event: 'underpaid', when: 'Buyer sent less ZEC than required', action: 'Contact the buyer or wait for the remaining amount.' },
               { event: 'expired', when: 'Invoice expired without (full) payment', action: 'Cancel the order or create a new invoice.' },
               { event: 'invoice.created', when: 'Draft invoice generated for a subscription renewal (T-3 days before due date)', action: 'Email the customer the payment link.' },

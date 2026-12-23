@@ -2,6 +2,7 @@
 import { checkoutPath } from '@/lib/checkout-access';
 
 import { memo, useState, useEffect } from 'react';
+import { useDates } from '../components/format';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { api, type Product, type CreateProductRequest, type UpdateProductRequest } from '@/lib/api';
@@ -32,7 +33,7 @@ function slugify(name: string): string {
 
 function HelperText({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', marginTop: 4, lineHeight: 1.4 }}>
+    <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 4, lineHeight: 1.4 }}>
       {children}
     </div>
   );
@@ -43,7 +44,8 @@ export const ProductsTab = memo(function ProductsTab({
 }: ProductsTabProps) {
   const { showToast } = useToast();
   const t = useTranslations('dashboard.products');
-  const tc = useTranslations('common');
+  const tc = useTranslations('dashboard.common');
+  const { date } = useDates();
   const router = useRouter();
 
   // ── Create form state ──
@@ -296,7 +298,8 @@ export const ProductsTab = memo(function ProductsTab({
   const hasPendingChanges = Object.keys(pendingPriceEdits).length > 0 || pendingNewPrices.length > 0 || pendingRemovals.size > 0;
 
   // ─── Metadata editor component ───
-  function MetadataEditor({ entries, onChange }: { entries: { key: string; value: string }[]; onChange: (e: { key: string; value: string }[]) => void }) {
+  // Called, not rendered as components: a component defined here would remount, and lose focus, on every keystroke.
+  function metadataEditor(entries: { key: string; value: string }[], onChange: (e: { key: string; value: string }[]) => void) {
     return (
       <div>
         {entries.map((entry, i) => (
@@ -304,16 +307,16 @@ export const ProductsTab = memo(function ProductsTab({
             <input
               type="text" value={entry.key} placeholder={t('keyPlaceholder')}
               onChange={(e) => { const next = [...entries]; next[i] = { ...next[i], key: e.target.value }; onChange(next); }}
-              className="input" style={{ flex: 1, fontSize: 11 }}
+              className="input" style={{ flex: 1, fontSize: 14 }}
             />
             <input
               type="text" value={entry.value} placeholder={t('valuePlaceholder')}
               onChange={(e) => { const next = [...entries]; next[i] = { ...next[i], value: e.target.value }; onChange(next); }}
-              className="input" style={{ flex: 1, fontSize: 11 }}
+              className="input" style={{ flex: 1, fontSize: 14 }}
             />
             <button
               onClick={() => onChange(entries.filter((_, j) => j !== i))}
-              style={{ background: 'none', border: 'none', color: 'var(--cp-red)', cursor: 'pointer', fontSize: 9, fontFamily: 'inherit', letterSpacing: 0.5, padding: 0, opacity: 0.7, flexShrink: 0 }}
+              style={{ background: 'none', border: 'none', color: 'var(--cp-red)', cursor: 'pointer', fontSize: 12, fontFamily: 'inherit', padding: 0, opacity: 0.7, flexShrink: 0 }}
             >
               ✕
             </button>
@@ -321,7 +324,7 @@ export const ProductsTab = memo(function ProductsTab({
         ))}
         <button
           onClick={() => onChange([...entries, { key: '', value: '' }])}
-          style={{ background: 'none', border: 'none', color: 'var(--cp-cyan)', cursor: 'pointer', fontSize: 10, fontFamily: 'inherit', letterSpacing: 0.5, padding: 0 }}
+          style={{ background: 'none', border: 'none', color: 'var(--cp-cyan)', cursor: 'pointer', fontSize: 12, fontFamily: 'inherit', padding: 0 }}
         >
           {t('addMetadata')}
         </button>
@@ -330,7 +333,7 @@ export const ProductsTab = memo(function ProductsTab({
   }
 
   // ─── Price editing row (reusable for edit mode) ───
-  function PriceEditRow({ price, isMarkedForRemoval, edits }: {
+  function priceEditRow({ price, isMarkedForRemoval, edits }: {
     price: { id: string; unit_amount: number; currency: string; price_type?: string | null; billing_interval?: string | null; interval_count?: number | null };
     isMarkedForRemoval: boolean;
     edits: { amount?: string; currency?: string };
@@ -360,11 +363,11 @@ export const ProductsTab = memo(function ProductsTab({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {isMarkedForRemoval ? (
               <>
-                <span style={{ fontSize: 12, fontWeight: 500, textDecoration: 'line-through' }}>
+                <span style={{ fontSize: 14, fontWeight: 500, textDecoration: 'line-through' }}>
                   {priceSym(price.currency)}{price.unit_amount.toFixed(2)}
                 </span>
-                <span style={{ fontSize: 10, color: 'var(--cp-text-dim)' }}>{price.currency}</span>
-                <span style={{ fontSize: 9, color: 'var(--cp-red)', fontStyle: 'italic' }}>{t('willBeRemoved')}</span>
+                <span style={{ fontSize: 12, color: 'var(--cp-text-dim)' }}>{price.currency}</span>
+                <span style={{ fontSize: 12, color: 'var(--cp-red)', fontStyle: 'italic' }}>{t('willBeRemoved')}</span>
               </>
             ) : (
               <>
@@ -372,9 +375,9 @@ export const ProductsTab = memo(function ProductsTab({
                   type="number" value={displayAmount}
                   onChange={(e) => updatePriceEdit('amount', e.target.value)}
                   step="any" min="0.001" className="input"
-                  style={{ width: 100, fontSize: 12, padding: '5px 8px', fontWeight: 500, borderColor: hasEdits ? 'var(--cp-cyan)' : undefined }}
+                  style={{ width: 100, fontSize: 14, padding: '5px 8px', fontWeight: 500, borderColor: hasEdits ? 'var(--cp-cyan)' : undefined }}
                 />
-                <select value={displayCurr} onChange={(e) => updatePriceEdit('currency', e.target.value)} className="input" style={{ width: 72, fontSize: 11, padding: '5px 4px', textAlign: 'center' }}>
+                <select value={displayCurr} onChange={(e) => updatePriceEdit('currency', e.target.value)} className="input" style={{ width: 72, fontSize: 14, padding: '5px 4px', textAlign: 'center' }}>
                   {SUPPORTED_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </>
@@ -424,25 +427,25 @@ export const ProductsTab = memo(function ProductsTab({
           <button
             onClick={() => { setSelectedProduct(null); setEditingProduct(null); setPendingPriceEdits({}); }}
             className="btn btn-small"
-            style={{ fontSize: 10 }}
+            style={{ fontSize: 12 }}
           >
             {t('backToProducts')}
           </button>
           {isEditing ? (
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => saveProduct(product.id)} disabled={savingProduct} className="btn-primary" style={{ fontSize: 10, opacity: savingProduct ? 0.5 : 1 }}>
-                {savingProduct ? 'SAVING...' : 'SAVE CHANGES'}
+              <button onClick={() => saveProduct(product.id)} disabled={savingProduct} className="btn-primary" style={{ fontSize: 12, opacity: savingProduct ? 0.5 : 1 }}>
+                {savingProduct ? t('saving') : t('saveChanges')}
               </button>
-              <button onClick={cancelEditProduct} className="btn" style={{ fontSize: 10 }}>{tc('cancel')}</button>
+              <button onClick={cancelEditProduct} className="btn" style={{ fontSize: 12 }}>{tc('cancel')}</button>
             </div>
           ) : (
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => startEditProduct(product)} className="btn-primary" style={{ fontSize: 10 }}>{t('editProduct')}</button>
+              <button onClick={() => startEditProduct(product)} className="btn-primary" style={{ fontSize: 12 }}>{t('editProduct')}</button>
               <button
                 onClick={() => quickPOS(product.id)}
                 disabled={posCreating && posProductId === product.id}
                 className="btn"
-                style={{ fontSize: 10, color: 'var(--cp-green)', borderColor: 'var(--cp-green)', opacity: posCreating && posProductId === product.id ? 0.5 : 1 }}
+                style={{ fontSize: 12, color: 'var(--cp-green)', borderColor: 'var(--cp-green)', opacity: posCreating && posProductId === product.id ? 0.5 : 1 }}
               >
                 {posCreating && posProductId === product.id ? t('creating') : t('quickPos')}
               </button>
@@ -470,38 +473,11 @@ export const ProductsTab = memo(function ProductsTab({
             {/* Edit: payment type */}
             <div style={{ padding: 24, borderBottom: '1px solid var(--cp-border)' }}>
               <div className="section-label">{t('paymentType')}</div>
-              <div style={{ display: 'flex', gap: 0, marginBottom: 4 }}>
-                <button
-                  type="button"
-                  onClick={() => setEditPriceType('one_time')}
-                  style={{
-                    flex: 1, padding: '10px 0', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, letterSpacing: 0.5,
-                    background: editPriceType === 'one_time' ? 'var(--cp-surface)' : 'transparent',
-                    color: editPriceType === 'one_time' ? 'var(--cp-cyan)' : 'var(--cp-text-dim)',
-                    border: '1px solid',
-                    borderColor: editPriceType === 'one_time' ? 'var(--cp-cyan)' : 'var(--cp-border)',
-                    borderStartStartRadius: 4, borderEndStartRadius: 4, cursor: 'pointer', transition: 'all 0.15s',
-                    position: 'relative', zIndex: editPriceType === 'one_time' ? 1 : 0,
-                  }}
-                >
-                  {t('oneTime')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditPriceType('recurring')}
-                  style={{
-                    flex: 1, padding: '10px 0', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, letterSpacing: 0.5,
-                    background: editPriceType === 'recurring' ? 'var(--cp-surface)' : 'transparent',
-                    color: editPriceType === 'recurring' ? 'var(--cp-cyan)' : 'var(--cp-text-dim)',
-                    border: '1px solid',
-                    borderColor: editPriceType === 'recurring' ? 'var(--cp-cyan)' : 'var(--cp-border)',
-                    borderStartEndRadius: 4, borderEndEndRadius: 4, marginInlineStart: -1, cursor: 'pointer', transition: 'all 0.15s',
-                    position: 'relative', zIndex: editPriceType === 'recurring' ? 1 : 0,
-                  }}
-                >
-                  {t('recurring')}
-                </button>
-              </div>
+              <div className="pills">
+              {(['one_time', 'recurring'] as const).map(type => (
+                <button key={type} type="button" className="pill" aria-pressed={editPriceType === type} onClick={() => setEditPriceType(type)}>{type === 'one_time' ? t('oneTime') : t('recurring')}</button>
+              ))}
+            </div>
               <HelperText>
                 {editPriceType === 'one_time'
                   ? t('oneTimeHelp')
@@ -509,7 +485,7 @@ export const ProductsTab = memo(function ProductsTab({
               </HelperText>
               {editPriceType === 'recurring' && (
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
-                  <span style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('billEvery')}</span>
+                  <span style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('billEvery')}</span>
                   <input type="number" value={editIntervalCount} onChange={(e) => setEditIntervalCount(parseInt(e.target.value) || 1)} min="1" max="365" className="input" style={{ width: 52, textAlign: 'center' }} />
                   <select value={editInterval} onChange={(e) => setEditInterval(e.target.value)} className="input" style={{ width: 120 }}>
                     <option value="day">{t('intervalDay')}</option>
@@ -526,20 +502,17 @@ export const ProductsTab = memo(function ProductsTab({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                 <span className="section-label" style={{ marginBottom: 0 }}>{t('pricing')}</span>
                 {hasPendingChanges && (
-                  <span style={{ fontSize: 9, color: 'var(--cp-cyan)' }}>{t('unsavedChanges')}</span>
+                  <span style={{ fontSize: 12, color: 'var(--cp-cyan)' }}>{t('unsavedChanges')}</span>
                 )}
               </div>
               {activePrices.length === 0 ? (
-                <div style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('noPricesYet')}</div>
+                <div style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('noPricesYet')}</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
                   {activePrices.map(price => (
-                    <PriceEditRow
-                      key={price.id}
-                      price={price}
-                      isMarkedForRemoval={pendingRemovals.has(price.id)}
-                      edits={pendingPriceEdits[price.id] || {}}
-                    />
+                    <div key={price.id}>
+                      {priceEditRow({ price, isMarkedForRemoval: pendingRemovals.has(price.id), edits: pendingPriceEdits[price.id] || {} })}
+                    </div>
                   ))}
                 </div>
               )}
@@ -551,20 +524,20 @@ export const ProductsTab = memo(function ProductsTab({
                     <input
                       type="number" value={np.amount} placeholder="29.99" step="any" min="0.001"
                       onChange={(e) => { const u = [...pendingNewPrices]; u[i] = { ...u[i], amount: e.target.value }; setPendingNewPrices(u); }}
-                      className="input" style={{ width: 100, fontSize: 12, padding: '5px 8px', fontWeight: 500, borderColor: 'var(--cp-cyan)' }}
+                      className="input" style={{ width: 100, fontSize: 14, padding: '5px 8px', fontWeight: 500, borderColor: 'var(--cp-cyan)' }}
                     />
                     <select
                       value={np.currency}
                       onChange={(e) => { const u = [...pendingNewPrices]; u[i] = { ...u[i], currency: e.target.value }; setPendingNewPrices(u); }}
-                      className="input" style={{ width: 90, fontSize: 11, padding: '5px 4px', textAlign: 'center' }}
+                      className="input" style={{ width: 90, fontSize: 14, padding: '5px 4px', textAlign: 'center' }}
                     >
                       {SUPPORTED_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
-                    <span style={{ fontSize: 9, color: 'var(--cp-cyan)', fontStyle: 'italic', flexShrink: 0 }}>{t('new')}</span>
+                    <span style={{ fontSize: 12, color: 'var(--cp-cyan)', fontStyle: 'italic', flexShrink: 0 }}>{t('new')}</span>
                     <div style={{ marginInlineStart: 'auto' }}>
                       <button
                         onClick={() => setPendingNewPrices(pendingNewPrices.filter((_, j) => j !== i))}
-                        style={{ background: 'none', border: 'none', color: 'var(--cp-text-dim)', cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', padding: '0 4px', opacity: 0.5, transition: 'opacity 0.15s', flexShrink: 0 }}
+                        style={{ background: 'none', border: 'none', color: 'var(--cp-text-dim)', cursor: 'pointer', fontSize: 16, fontFamily: 'inherit', padding: '0 4px', opacity: 0.5, transition: 'opacity 0.15s', flexShrink: 0 }}
                         onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--cp-red)'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.5'; e.currentTarget.style.color = 'var(--cp-text-dim)'; }}
                         title={tc('remove')}
@@ -578,7 +551,7 @@ export const ProductsTab = memo(function ProductsTab({
                 const used = activePrices.map(p => p.currency).concat(pendingNewPrices.map(p => p.currency));
                 const next = SUPPORTED_CURRENCIES.find(c => !used.includes(c)) || 'USD';
                 setPendingNewPrices([...pendingNewPrices, { amount: '', currency: next }]);
-              }} style={{ background: 'none', border: 'none', color: 'var(--cp-cyan)', cursor: 'pointer', fontSize: 10, fontFamily: 'inherit', letterSpacing: 0.5, padding: 0, marginTop: 12 }}>
+              }} style={{ background: 'none', border: 'none', color: 'var(--cp-cyan)', cursor: 'pointer', fontSize: 12, fontFamily: 'inherit', padding: 0, marginTop: 12 }}>
                 {t('addPrice')}
               </button>
             </div>
@@ -588,7 +561,7 @@ export const ProductsTab = memo(function ProductsTab({
               <div className="section-label" style={{ marginBottom: 6 }}>{t('metadataLabel')}</div>
               <HelperText>{t('metadataHelp')}</HelperText>
               <div style={{ marginTop: 12 }}>
-                <MetadataEditor entries={editMetadata} onChange={setEditMetadata} />
+                {metadataEditor(editMetadata, setEditMetadata)}
               </div>
             </div>
 
@@ -596,7 +569,7 @@ export const ProductsTab = memo(function ProductsTab({
             <div style={{ padding: '14px 24px' }}>
               <button
                 onClick={() => { deactivateProduct(product.id); setSelectedProduct(null); }}
-                style={{ background: 'none', border: 'none', color: 'var(--cp-red)', cursor: 'pointer', fontSize: 9, fontFamily: 'inherit', letterSpacing: 1, padding: 0, opacity: 0.7 }}
+                style={{ background: 'none', border: 'none', color: 'var(--cp-red)', cursor: 'pointer', fontSize: 12, fontFamily: 'inherit', padding: 0, opacity: 0.7 }}
               >
                 {t('deleteProduct')}
               </button>
@@ -610,16 +583,16 @@ export const ProductsTab = memo(function ProductsTab({
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
                 <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--cp-text)' }}>{product.name}</span>
                 {activePrices.some(p => p.price_type === 'recurring') ? (
-                  <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.5, color: 'var(--cp-cyan)', background: 'rgba(0,255,255,0.08)', padding: '3px 8px', borderRadius: 3, border: '1px solid rgba(0,255,255,0.15)' }}>{t('recurring')}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp-cyan)', background: 'rgba(0,255,255,0.08)', padding: '3px 8px', borderRadius: 6, border: '1px solid rgba(0,255,255,0.15)' }}>{t('recurring')}</span>
                 ) : (
-                  <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: 0.5, color: 'var(--cp-text-dim)', background: 'rgba(255,255,255,0.04)', padding: '3px 8px', borderRadius: 3, border: '1px solid var(--cp-border)' }}>{t('oneTime')}</span>
+                  <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--cp-text-dim)', background: 'var(--cp-hover)', padding: '3px 8px', borderRadius: 6, border: '1px solid var(--cp-border)' }}>{t('oneTime')}</span>
                 )}
               </div>
               {product.description && (
-                <div style={{ fontSize: 11, color: 'var(--cp-text-muted)', marginBottom: 8, lineHeight: 1.5 }}>{product.description}</div>
+                <div style={{ fontSize: 14, color: 'var(--cp-text-muted)', marginBottom: 8, lineHeight: 1.5 }}>{product.description}</div>
               )}
-              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 10, color: 'var(--cp-text-dim)', marginTop: 8 }}>
-                <span>{t('created', { date: new Date(product.created_at).toLocaleDateString() })}</span>
+              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 8 }}>
+                <span>{t('created', { date: date(product.created_at) })}</span>
               </div>
             </div>
 
@@ -627,26 +600,27 @@ export const ProductsTab = memo(function ProductsTab({
             <div style={{ padding: 24, borderBottom: '1px solid var(--cp-border)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                 <span className="section-label" style={{ marginBottom: 0 }}>{t('pricing')}</span>
-                <span style={{ fontSize: 9, color: 'var(--cp-text-dim)' }}>{t('active', { count: activePrices.length })}</span>
+                <span style={{ fontSize: 12, color: 'var(--cp-text-dim)' }}>{t('active', { count: activePrices.length })}</span>
               </div>
               {activePrices.length === 0 ? (
-                <div style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('noPricesActive')}</div>
+                <div style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('noPricesActive')}</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {activePrices.map(price => {
                     const isRecurring = price.price_type === 'recurring';
+                    const count = price.interval_count ?? 1;
                     const intervalStr = isRecurring
-                      ? `/ ${(price.interval_count ?? 1) > 1 ? (price.interval_count ?? 1) + ' ' : ''}${price.billing_interval ?? 'month'}${(price.interval_count ?? 1) > 1 ? 's' : ''}`
+                      ? `/ ${count > 1 ? `${count} × ` : ''}${t(`interval.${price.billing_interval ?? 'month'}`)}`
                       : '';
                     return (
                       <div key={price.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0' }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--cp-text)' }}>
+                          <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--cp-text)' }}>
                             {priceSym(price.currency)}{price.unit_amount.toFixed(2)}
                           </span>
-                          <span style={{ fontSize: 11, color: 'var(--cp-text-dim)', fontWeight: 400 }}>{price.currency}</span>
+                          <span style={{ fontSize: 14, color: 'var(--cp-text-dim)', fontWeight: 400 }}>{price.currency}</span>
                           {isRecurring && (
-                            <span style={{ fontSize: 11, color: 'var(--cp-text-muted)', fontWeight: 400 }}>{intervalStr}</span>
+                            <span style={{ fontSize: 14, color: 'var(--cp-text-muted)', fontWeight: 400 }}>{intervalStr}</span>
                           )}
                         </div>
                         <CopyButton text={price.id} label={price.id} />
@@ -661,11 +635,11 @@ export const ProductsTab = memo(function ProductsTab({
             <div style={{ padding: 24, borderBottom: '1px solid var(--cp-border)' }}>
               <div className="section-label">{t('details')}</div>
               <div className="stat-row" style={{ marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('productId')}</span>
+                <span style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('productId')}</span>
                 <CopyButton text={product.id} label={product.id} />
               </div>
               <div className="stat-row">
-                <span style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('buyLink')}</span>
+                <span style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('buyLink')}</span>
                 <CopyButton text={`${checkoutOrigin}/buy/${product.slug}`} label={`${checkoutOrigin.replace(/^https?:\/\//, '')}/buy/${product.slug}`} />
               </div>
             </div>
@@ -676,8 +650,8 @@ export const ProductsTab = memo(function ProductsTab({
                 <div className="section-label">{t('metadataLabel')}</div>
                 {metaEntries.map(([key, value]) => (
                   <div key={key} className="stat-row" style={{ marginBottom: 6 }}>
-                    <span style={{ fontSize: 10, color: 'var(--cp-text-dim)' }}>{key}</span>
-                    <span style={{ fontSize: 10, color: 'var(--cp-text)' }}>{value}</span>
+                    <span style={{ fontSize: 12, color: 'var(--cp-text-dim)' }}>{key}</span>
+                    <span style={{ fontSize: 12, color: 'var(--cp-text)' }}>{value}</span>
                   </div>
                 ))}
               </div>
@@ -697,8 +671,8 @@ export const ProductsTab = memo(function ProductsTab({
                         style={{
                           background: isActive ? 'rgba(0,255,255,0.08)' : 'transparent',
                           border: `1px solid ${isActive ? 'var(--cp-cyan)' : 'var(--cp-border)'}`,
-                          borderRadius: 4, padding: '3px 8px', cursor: 'pointer',
-                          fontSize: 10, fontFamily: 'inherit', letterSpacing: 0.3,
+                          borderRadius: 6, padding: '3px 8px', cursor: 'pointer',
+                          fontSize: 12, fontFamily: 'inherit',
                           color: isActive ? 'var(--cp-cyan)' : 'var(--cp-text-dim)',
                           transition: 'all 0.15s',
                         }}
@@ -711,7 +685,7 @@ export const ProductsTab = memo(function ProductsTab({
               )}
               <div style={{ position: 'relative' }}>
                 <pre style={{
-                  fontSize: 10, lineHeight: 1.5,
+                  fontSize: 12, lineHeight: 1.5,
                   background: 'var(--cp-bg)', border: '1px solid var(--cp-border)', borderRadius: 6,
                   padding: '12px 14px', overflowX: 'auto', color: 'var(--cp-text-muted)', margin: 0,
                   fontFamily: 'var(--font-geist-mono), monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-all',
@@ -729,21 +703,18 @@ export const ProductsTab = memo(function ProductsTab({
     );
   }
 
+  const active = products.filter(p => p.active === 1);
+
   // ─── List view ───────────────────────────────────────────────
   return (
-    <div className="panel">
-      <div className="panel-header">
-        <span className="panel-title">{t('title')}</span>
-        <button onClick={() => setShowAddForm(!showAddForm)} className="btn btn-small">
-          {showAddForm ? tc('cancel') : t('addProduct')}
-        </button>
-      </div>
-      <div className="panel-subtitle">
-        {t('subtitle')}
+    <div className="stack">
+      <div className="page-head">
+        <div><h1>{t('title')}</h1><p>{t('subtitle')}</p></div>
+        <button type="button" onClick={() => setShowAddForm(!showAddForm)} className={showAddForm ? 'btn' : 'btn-primary'}>{showAddForm ? tc('cancel') : t('addProduct')}</button>
       </div>
 
       {showAddForm && (
-        <div className="panel-body" style={{ borderBottom: '1px solid var(--cp-border)' }}>
+        <div className="card">
           <div className="form-group">
             <label className="form-label">{t('nameLabel')}</label>
             <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('namePlaceholder')} className="input" />
@@ -752,12 +723,12 @@ export const ProductsTab = memo(function ProductsTab({
           <div className="form-group">
             <label className="form-label">{t('slugLabel')}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-              <span style={{ fontSize: 11, color: 'var(--cp-text-dim)', background: 'var(--cp-bg)', border: '1px solid var(--cp-border)', borderInlineEnd: 'none', borderStartStartRadius: 4, borderEndStartRadius: 4, padding: '7px 8px', lineHeight: 1 }}>/</span>
+              <span style={{ fontSize: 14, color: 'var(--cp-text-dim)', background: 'var(--cp-bg)', border: '1px solid var(--cp-border)', borderInlineEnd: 'none', borderStartStartRadius: 4, borderEndStartRadius: 4, padding: '7px 8px', lineHeight: 1 }}>/</span>
               <input
                 type="text" value={newSlug}
                 onChange={(e) => { setNewSlug(e.target.value); setSlugTouched(true); }}
                 placeholder={t('slugPlaceholder')} className="input"
-                style={{ borderStartEndRadius: 4, borderEndEndRadius: 4, flex: 1, fontSize: 11 }}
+                style={{ borderStartEndRadius: 4, borderEndEndRadius: 4, flex: 1, fontSize: 14 }}
               />
             </div>
             <HelperText>{t('slugHelp')}</HelperText>
@@ -769,37 +740,10 @@ export const ProductsTab = memo(function ProductsTab({
           </div>
           <div className="form-group">
             <label className="form-label">{t('paymentType')}</label>
-            <div style={{ display: 'flex', gap: 0, marginBottom: 4 }}>
-              <button
-                type="button"
-                onClick={() => setNewProductPriceType('one_time')}
-                style={{
-                  flex: 1, padding: '10px 0', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, letterSpacing: 0.5,
-                  background: newProductPriceType === 'one_time' ? 'var(--cp-surface)' : 'transparent',
-                  color: newProductPriceType === 'one_time' ? 'var(--cp-cyan)' : 'var(--cp-text-dim)',
-                  border: '1px solid',
-                  borderColor: newProductPriceType === 'one_time' ? 'var(--cp-cyan)' : 'var(--cp-border)',
-                  borderStartStartRadius: 4, borderEndStartRadius: 4, cursor: 'pointer', transition: 'all 0.15s',
-                  position: 'relative', zIndex: newProductPriceType === 'one_time' ? 1 : 0,
-                }}
-              >
-                {t('oneTime')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewProductPriceType('recurring')}
-                style={{
-                  flex: 1, padding: '10px 0', fontSize: 11, fontFamily: 'inherit', fontWeight: 600, letterSpacing: 0.5,
-                  background: newProductPriceType === 'recurring' ? 'var(--cp-surface)' : 'transparent',
-                  color: newProductPriceType === 'recurring' ? 'var(--cp-cyan)' : 'var(--cp-text-dim)',
-                  border: '1px solid',
-                  borderColor: newProductPriceType === 'recurring' ? 'var(--cp-cyan)' : 'var(--cp-border)',
-                  borderStartEndRadius: 4, borderEndEndRadius: 4, marginInlineStart: -1, cursor: 'pointer', transition: 'all 0.15s',
-                  position: 'relative', zIndex: newProductPriceType === 'recurring' ? 1 : 0,
-                }}
-              >
-                {t('recurring')}
-              </button>
+            <div className="pills">
+              {(['one_time', 'recurring'] as const).map(type => (
+                <button key={type} type="button" className="pill" aria-pressed={newProductPriceType === type} onClick={() => setNewProductPriceType(type)}>{type === 'one_time' ? t('oneTime') : t('recurring')}</button>
+              ))}
             </div>
             <HelperText>
               {newProductPriceType === 'one_time'
@@ -818,7 +762,7 @@ export const ProductsTab = memo(function ProductsTab({
             <HelperText>{t('priceHelp')}</HelperText>
             {newProductPriceType === 'recurring' && (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
-                <span style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('billEvery')}</span>
+                <span style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('billEvery')}</span>
                 <input type="number" value={newProductIntervalCount} onChange={(e) => setNewProductIntervalCount(parseInt(e.target.value) || 1)} min="1" max="365" className="input" style={{ width: 52, textAlign: 'center' }} />
                 <select value={newProductInterval} onChange={(e) => setNewProductInterval(e.target.value)} className="input" style={{ width: 120 }}>
                   <option value="day">{t('intervalDay')}</option>
@@ -847,7 +791,7 @@ export const ProductsTab = memo(function ProductsTab({
                 </select>
                 <button
                   onClick={() => setExtraPrices(extraPrices.filter((_, j) => j !== i))}
-                  style={{ background: 'none', border: 'none', color: 'var(--cp-text-dim)', cursor: 'pointer', fontSize: 14, fontFamily: 'inherit', padding: '0 4px', opacity: 0.5, transition: 'opacity 0.15s', flexShrink: 0 }}
+                  style={{ background: 'none', border: 'none', color: 'var(--cp-text-dim)', cursor: 'pointer', fontSize: 16, fontFamily: 'inherit', padding: '0 4px', opacity: 0.5, transition: 'opacity 0.15s', flexShrink: 0 }}
                   onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--cp-red)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.5'; e.currentTarget.style.color = 'var(--cp-text-dim)'; }}
                   title={tc('remove')}
@@ -860,7 +804,7 @@ export const ProductsTab = memo(function ProductsTab({
               const used = [newCurrency, ...extraPrices.map(p => p.currency)];
               const next = SUPPORTED_CURRENCIES.find(c => !used.includes(c)) || 'USD';
               setExtraPrices([...extraPrices, { amount: '', currency: next }]);
-            }} style={{ background: 'none', border: 'none', color: 'var(--cp-cyan)', cursor: 'pointer', fontSize: 10, fontFamily: 'inherit', letterSpacing: 0.5, padding: 0 }}>
+            }} style={{ background: 'none', border: 'none', color: 'var(--cp-cyan)', cursor: 'pointer', fontSize: 12, fontFamily: 'inherit', padding: 0 }}>
               {t('addPriceByCurrency')}
             </button>
             <HelperText>{t('addPriceByCurrencyHelp')}</HelperText>
@@ -870,7 +814,7 @@ export const ProductsTab = memo(function ProductsTab({
             <label className="form-label">{t('metadataLabel')}</label>
             <HelperText>{t('metadataHelp')}</HelperText>
             <div style={{ marginTop: 8 }}>
-              <MetadataEditor entries={newMetadata} onChange={setNewMetadata} />
+              {metadataEditor(newMetadata, setNewMetadata)}
             </div>
           </div>
           <button onClick={addProduct} disabled={creating} className="btn-primary" style={{ width: '100%', opacity: creating ? 0.5 : 1 }}>
@@ -879,64 +823,37 @@ export const ProductsTab = memo(function ProductsTab({
         </div>
       )}
 
-      {loadingProducts ? (
-        <div className="empty-state">
-          <Spinner />
-        </div>
-      ) : products.filter(p => p.active === 1).length === 0 ? (
-        <div className="empty-state">
-          <div className="icon">&#9744;</div>
-          <div>{t('noProducts')}</div>
-        </div>
-      ) : (
-        products.filter(p => p.active === 1).map((product) => {
-          const activePrices = (product.prices || []).filter(p => p.active === 1);
-          const defaultPrice = product.default_price_id
-            ? activePrices.find(p => p.id === product.default_price_id) || activePrices[0]
-            : activePrices[0];
-          return (
-            <div
-              key={product.id}
-              className="invoice-card"
-              onClick={() => setSelectedProduct(product.id)}
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="invoice-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="invoice-id">{product.name}</span>
-                  {activePrices.some(p => p.price_type === 'recurring') ? (
-                    <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: 0.5, color: 'var(--cp-cyan)', background: 'rgba(0,255,255,0.08)', padding: '2px 7px', borderRadius: 3 }}>{t('recurring')}</span>
-                  ) : (
-                    <span style={{ fontSize: 9, fontWeight: 500, letterSpacing: 0.5, color: 'var(--cp-text-dim)', background: 'rgba(255,255,255,0.04)', padding: '2px 7px', borderRadius: 3 }}>{t('oneTime')}</span>
-                  )}
-                </div>
-                {defaultPrice ? (
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cp-text)' }}>
-                    {priceSym(defaultPrice.currency)}{defaultPrice.unit_amount.toFixed(2)}
-                    <span style={{ fontSize: 9, color: 'var(--cp-text-dim)', marginInlineStart: 4 }}>{defaultPrice.currency}</span>
-                    {defaultPrice.price_type === 'recurring' && (
-                      <span style={{ fontSize: 9, color: 'var(--cp-text-dim)', marginInlineStart: 2 }}>
-                        /{defaultPrice.billing_interval ?? 'mo'}
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span style={{ fontSize: 10, color: 'var(--cp-text-dim)', fontStyle: 'italic' }}>{t('noPrices')}</span>
-                )}
-              </div>
-              <div className="invoice-meta">
-                <span style={{ color: 'var(--cp-text-dim)' }}>/{product.slug}</span>
-                {activePrices.length > 1 && (
-                  <>
-                    <span style={{ color: 'var(--cp-text-dim)', opacity: 0.4 }}>·</span>
-                    <span style={{ color: 'var(--cp-text-dim)' }}>{t('prices', { count: activePrices.length })}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })
-      )}
+      {loadingProducts ? <div className="empty-state"><Spinner size={20} /></div>
+        : active.length === 0 ? !showAddForm && (
+          <div className="card empty-state">
+            <h2>{t('noProducts')}</h2>
+            <p>{t('subtitle')}</p>
+            <button type="button" className="btn-primary" onClick={() => setShowAddForm(true)}>{t('addProduct')}</button>
+          </div>
+        ) : (
+          <div className="card table-card">
+            <table className="table">
+              <thead><tr><th>{t('nameLabel')}</th><th className="hide-phone">{t('paymentType')}</th><th className="end">{t('priceLabel')}</th></tr></thead>
+              <tbody>
+                {active.map(product => {
+                  const prices = (product.prices || []).filter(p => p.active === 1);
+                  const main = prices.find(p => p.id === product.default_price_id) || prices[0];
+                  const recurring = main?.price_type === 'recurring';
+                  return (
+                    <tr key={product.id} data-link onClick={() => setSelectedProduct(product.id)}>
+                      <td><button type="button" className="link" style={{ color: 'inherit' }}>{product.name}</button><div className="muted" style={{ fontSize: 12 }}>/{product.slug}</div></td>
+                      <td className="muted hide-phone">{recurring ? t('recurring') : t('oneTime')}</td>
+                      <td className="end">
+                        {main ? <span className="mono">{priceSym(main.currency)}{main.unit_amount.toFixed(2)}{recurring && ` / ${t(`interval.${main.billing_interval ?? 'month'}`)}`}</span> : <span className="muted">{t('noPrices')}</span>}
+                        {prices.length > 1 && <div className="muted" style={{ fontSize: 12 }}>{t('prices', { count: prices.length })}</div>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
     </div>
   );
 });

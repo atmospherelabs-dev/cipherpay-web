@@ -22,9 +22,9 @@ export default function PaymentLinksSection() {
 
       <Step n={1} title="From the dashboard">
         <Paragraph>
-          Go to <Strong>Dashboard &rarr; Links</Strong>. Click <Strong>+ New Link</Strong>.
-          Select a product and price, give it a name and optional slug, and save.
-          You get a shareable URL like <Code>cipherpay.app/c/my-product</Code>.
+          Go to <Strong>Dashboard &rarr; Sell &rarr; Links</Strong>. Click <Strong>New payment link</Strong>.
+          Select a product and price, and optionally add a name and a return page.
+          You get a shareable URL like <Code>cipherpay.app/link/pl_93ac1b1f0e1a</Code>. The last part is generated for you.
         </Paragraph>
       </Step>
 
@@ -37,7 +37,6 @@ export default function PaymentLinksSection() {
   -H "Content-Type: application/json" \\
   -d '{
     "name": "Premium Plan",
-    "slug": "premium",
     "price_id": "cprice_a1b2c3...",
     "success_url": "https://mysite.com/thanks"
   }'`} />
@@ -74,7 +73,7 @@ export default function PaymentLinksSection() {
             {[
               { m: 'POST', p: '/api/payment-links', d: 'Create a payment link' },
               { m: 'GET', p: '/api/payment-links', d: 'List your payment links' },
-              { m: 'PATCH', p: '/api/payment-links/{id}', d: 'Update name, slug, success_url, or status' },
+              { m: 'PATCH', p: '/api/payment-links/{id}', d: 'Update name, success_url, or active state (full key or session)' },
               { m: 'DELETE', p: '/api/payment-links/{id}', d: 'Delete a payment link' },
               { m: 'POST', p: '/api/payment-links/{slug}/checkout', d: 'Create invoice from link (public)' },
               { m: 'GET', p: '/api/payment-links/{slug}/info', d: 'Get link info (public, rate-limited)' },
@@ -92,7 +91,7 @@ export default function PaymentLinksSection() {
       <Expandable title="Payment link vs. buy link">
         <Paragraph>
           <Strong>Payment links</Strong> are reusable, managed from the dashboard, and support <Code>success_url</Code>.
-          They live at <Code>/c/&#123;slug&#125;</Code>.
+          They live at <Code>/link/&#123;slug&#125;</Code>.
         </Paragraph>
         <Paragraph>
           <Strong>Buy links</Strong> use the product page at <Code>/buy/&#123;slug&#125;</Code>.
