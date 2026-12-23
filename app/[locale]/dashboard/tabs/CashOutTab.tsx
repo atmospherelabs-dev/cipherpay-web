@@ -2,7 +2,9 @@
 
 import { memo } from 'react';
 import { useTranslations } from 'next-intl';
+import { CopyButton } from '@/components/CopyButton';
 
+const ZIPHER_CLI = 'npm i -g @cipherpay/zipher-cli';
 const OPTIONS = [
   { id: 'zipher', url: 'https://zipher.to' },
   { id: 'loofta', url: 'https://swap.loofta.xyz' },
@@ -32,7 +34,15 @@ export const CashOutTab = memo(function CashOutTab() {
         <ul className="items">
           {OPTIONS.map(({ id, url }) => (
             <li key={id} style={{ flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 260px' }}>{t(`${id}Title`)}<div className="muted">{t(`${id}Desc`)}</div></div>
+              <div style={{ flex: '1 1 260px' }}>{t(`${id}Title`)}<div className="muted">{t(`${id}Desc`)}</div>
+                {id === 'zipher' && (
+                  <div className="row" style={{ gap: '4px 16px', marginTop: 8 }}>
+                    <span className="row" style={{ gap: 8 }}><code className="mono">{ZIPHER_CLI}</code><CopyButton text={ZIPHER_CLI} label="" /></span>
+                    <a className="link" href="https://github.com/atmospherelabs-dev/zipher-app" target="_blank" rel="noopener noreferrer">GitHub</a>
+                    <a className="link" href="https://www.npmjs.com/package/@cipherpay/zipher-cli" target="_blank" rel="noopener noreferrer">npm</a>
+                  </div>
+                )}
+              </div>
               <a href={url} target="_blank" rel="noopener noreferrer" className="btn">{t('open', { name: t(`${id}Title`) })}</a>
             </li>
           ))}

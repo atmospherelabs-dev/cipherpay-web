@@ -120,6 +120,7 @@ export const SubscriptionsTab = memo(function SubscriptionsTab({
                 : state === 'pausing' ? t('pausesOn', { date: date(sub.current_period_end) })
                 : state === 'canceling' ? t('cancelsOn', { date: date(sub.current_period_end) })
                 : `${t('period')}: ${date(sub.current_period_start)} – ${date(sub.current_period_end)}`}
+              {` · ${t('created')}: ${date(sub.created_at)}`}
               {' · '}<span className="mono">{sub.id.slice(0, 12)}…</span> <CopyButton text={sub.id} label="" />
             </div>
             {state !== 'canceled' && state !== 'canceling' && (

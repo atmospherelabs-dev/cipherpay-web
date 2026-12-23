@@ -6,7 +6,7 @@ import type { Invoice } from '@/lib/api';
 import { fiatStr } from '@/lib/currency';
 import { paymentHref } from '../routes';
 import { Status } from './Status';
-import { invoiceTitle, useDates, zec } from './format';
+import { invoiceKinds, invoiceTitle, isOverpaid, useDates, zec } from './format';
 
 export function PaymentsTable({ invoices, displayCurrency }: { invoices: Invoice[]; displayCurrency: string }) {
   const t = useTranslations('dashboard.invoices');
@@ -31,16 +31,12 @@ export function PaymentsTable({ invoices, displayCurrency }: { invoices: Invoice
             <td className="mono hide-phone">{inv.memo_code}</td>
             <td>
               <Link href={paymentHref(inv.id)} onClick={e => e.stopPropagation()}>{invoiceTitle(inv)}</Link>
-              {(inv.is_donation || inv.is_event || inv.is_crosschain) && (
-                <span className="muted" style={{ fontSize: 12 }}>
-                  {' · '}{[inv.is_donation && t('typeDonation'), inv.is_event && t('typeTicket'), inv.is_crosschain && t('crosschain')].filter(Boolean).join(' · ')}
-                </span>
-              )}
+              {invoiceKinds(inv, t).length > 0 && <span className="muted" style={{ fontSize: 12 }}>{' · '}{invoiceKinds(inv, t).join(' · ')}</span>}
               <div className="only-phone">{dateTime(inv.created_at)}</div>
             </td>
             <td className="mono end">{fiatStr(inv, displayCurrency)}</td>
             <td className="mono muted end hide-phone">{zec(inv.price_zatoshis).replace(' ZEC', '')}</td>
-            <td className="end"><Status status={inv.status} /></td>
+            <td className="end">{inv.status === 'confirmed' && isOverpaid(inv) && <><Status status="overpaid" />{' '}</>}<Status status={inv.status} /></td>
           </tr>
         ))}
       </tbody>

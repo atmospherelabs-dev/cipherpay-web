@@ -191,7 +191,9 @@
     "types": {
       "payment": "Pagamentos",
       "donation": "Doações",
-      "recurring": "Assinaturas"
+      "recurring": "Assinaturas",
+      "ticket": "Ingressos",
+      "luma": "Ingressos da Luma"
     },
     "anyDate": "Qualquer data",
     "lastDays": "Últimos {days} dias",
@@ -221,7 +223,8 @@
     "copyAddress": "Copiar endereço",
     "linkCopied": "Link de pagamento copiado",
     "copyCheckout": "Copiar link de pagamento",
-    "recordRefund": "Registrar um reembolso"
+    "recordRefund": "Registrar um reembolso",
+    "typeLuma": "Luma"
   },
   "billing": {
     "title": "Faturamento",
@@ -588,7 +591,8 @@
     "resumed": "Assinatura retomada",
     "pauseError": "Falha ao pausar a assinatura",
     "resumeError": "Falha ao retomar a assinatura",
-    "pausesOn": "Pausa em {date}"
+    "pausesOn": "Pausa em {date}",
+    "created": "Início"
   },
   "passkeys": {
     "title": "Passkeys",

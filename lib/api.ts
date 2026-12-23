@@ -569,7 +569,7 @@ export interface ShopifyDeployStatus {
 export interface InvoiceFilter {
   /** An invoice status, `paid` or `attention`. */
   status?: string;
-  type?: '' | 'payment' | 'donation' | 'recurring';
+  type?: '' | 'payment' | 'donation' | 'recurring' | 'ticket' | 'luma';
   from?: string;
   q?: string;
 }
@@ -585,7 +585,9 @@ function matchesFilter(inv: Invoice, { status, type, from, q }: InvoiceFilter): 
     : status && inv.status !== status) return false;
   if (type === 'donation' ? !inv.is_donation
     : type === 'recurring' ? !inv.subscription_id
-    : type === 'payment' && (inv.is_donation || inv.subscription_id)) return false;
+    : type === 'ticket' ? !inv.is_event || inv.is_luma
+    : type === 'luma' ? !inv.is_luma
+    : type === 'payment' && (inv.is_donation || inv.subscription_id || inv.is_event)) return false;
   if (from && inv.created_at < from) return false;
   return !q || [inv.memo_code, inv.product_name, inv.id].some(v => v?.toLowerCase().includes(q.toLowerCase()));
 }

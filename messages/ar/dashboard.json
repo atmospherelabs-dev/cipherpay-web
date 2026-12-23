@@ -191,7 +191,9 @@
     "types": {
       "payment": "مدفوعات",
       "donation": "تبرعات",
-      "recurring": "اشتراكات"
+      "recurring": "اشتراكات",
+      "ticket": "تذاكر",
+      "luma": "تذاكر Luma"
     },
     "anyDate": "أي تاريخ",
     "lastDays": "آخر {days} يوماً",
@@ -221,7 +223,8 @@
     "copyAddress": "نسخ العنوان",
     "linkCopied": "تم نسخ رابط الدفع",
     "copyCheckout": "نسخ رابط الدفع",
-    "recordRefund": "تسجيل استرداد"
+    "recordRefund": "تسجيل استرداد",
+    "typeLuma": "Luma"
   },
   "billing": {
     "title": "الفوترة",
@@ -588,7 +591,8 @@
     "resumed": "تم استئناف الاشتراك",
     "pauseError": "فشل في إيقاف الاشتراك مؤقتاً",
     "resumeError": "فشل في استئناف الاشتراك",
-    "pausesOn": "يتوقف مؤقتاً في {date}"
+    "pausesOn": "يتوقف مؤقتاً في {date}",
+    "created": "بدأ"
   },
   "passkeys": {
     "title": "مفاتيح المرور",

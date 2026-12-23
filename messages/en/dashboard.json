@@ -191,7 +191,9 @@
     "types": {
       "payment": "Payments",
       "donation": "Donations",
-      "recurring": "Subscriptions"
+      "recurring": "Subscriptions",
+      "ticket": "Tickets",
+      "luma": "Luma tickets"
     },
     "anyDate": "Any date",
     "lastDays": "Last {days} days",
@@ -221,7 +223,8 @@
     "copyAddress": "Copy address",
     "linkCopied": "Checkout link copied",
     "copyCheckout": "Copy checkout link",
-    "recordRefund": "Record a refund"
+    "recordRefund": "Record a refund",
+    "typeLuma": "Luma"
   },
   "billing": {
     "title": "Billing",
@@ -588,7 +591,8 @@
     "resumed": "Subscription resumed",
     "pauseError": "Failed to pause subscription",
     "resumeError": "Failed to resume subscription",
-    "pausesOn": "Pauses on {date}"
+    "pausesOn": "Pauses on {date}",
+    "created": "Started"
   },
   "passkeys": {
     "title": "Passkeys",

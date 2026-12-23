@@ -16,7 +16,7 @@ import { PaymentsTable } from '../components/PaymentsTable';
 import { QuickInvoice } from '../components/QuickInvoice';
 import { CheckoutLink, PaymentSteps, useLiveInvoice } from '../components/LiveInvoice';
 import { Status } from '../components/Status';
-import { invoiceTitle, useDates, zec } from '../components/format';
+import { invoiceKinds, invoiceTitle, isOverpaid, useDates, zec } from '../components/format';
 import { Shortfall } from './OverviewTab';
 
 interface InvoicesTabProps {
@@ -34,7 +34,7 @@ export const InvoicesTab = memo(function InvoicesTab({ invoiceId, ...props }: In
 
 const PAGE = 25;
 const STATUSES = ['paid', 'attention', 'pending', 'detected', 'underpaid', 'confirmed', 'expired', 'refunded'];
-const TYPES = ['payment', 'donation', 'recurring'] as const;
+const TYPES = ['payment', 'donation', 'recurring', 'ticket', 'luma'] as const;
 const DAYS = [7, 30, 90, 365];
 
 function csvCell(value: string | number | null | undefined): string {
@@ -221,9 +221,9 @@ function PaymentDetail({ invoice, reload, displayCurrency, isTestnet }: { invoic
   const [refunding, setRefunding] = useState(false);
   const inv = useLiveInvoice(invoice, reload);
   const waiting = inv.status === 'draft' || inv.status === 'pending' || inv.status === 'underpaid';
-  const overpaid = !inv.is_crosschain && inv.price_zatoshis > 0 && inv.received_zatoshis > inv.price_zatoshis + 1000;
+  const overpaid = isOverpaid(inv);
   const settlement = inv.product_name === 'Fee Settlement';
-  const kinds = [inv.is_donation && t('typeDonation'), inv.is_event && t('typeTicket'), inv.is_crosschain && t('crosschain'), settlement && t('platform')].filter(Boolean);
+  const kinds = [...invoiceKinds(inv, t), settlement && t('platform')].filter(Boolean);
 
   const cancel = async () => {
     if (!confirm(t('confirmCancel'))) return;

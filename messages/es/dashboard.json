@@ -191,7 +191,9 @@
     "types": {
       "payment": "Pagos",
       "donation": "Donaciones",
-      "recurring": "Suscripciones"
+      "recurring": "Suscripciones",
+      "ticket": "Entradas",
+      "luma": "Entradas de Luma"
     },
     "anyDate": "Cualquier fecha",
     "lastDays": "Últimos {days} días",
@@ -221,7 +223,8 @@
     "copyAddress": "Copiar dirección",
     "linkCopied": "Enlace de pago copiado",
     "copyCheckout": "Copiar enlace de pago",
-    "recordRefund": "Registrar un reembolso"
+    "recordRefund": "Registrar un reembolso",
+    "typeLuma": "Luma"
   },
   "billing": {
     "title": "Facturación",
@@ -588,7 +591,8 @@
     "resumed": "Suscripción reanudada",
     "pauseError": "Error al pausar la suscripción",
     "resumeError": "Error al reanudar la suscripción",
-    "pausesOn": "Se pausa el {date}"
+    "pausesOn": "Se pausa el {date}",
+    "created": "Inicio"
   },
   "passkeys": {
     "title": "Passkeys",
