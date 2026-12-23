@@ -119,7 +119,7 @@ export function PinLock({ merchantName, merchantId, onSuccess, onDashboardAuth }
           <div className="pos-pin-error" style={{ lineHeight: 1.6 }}>
             {t('notConfigured')}{' '}
             <a
-              href={`/${locale}/dashboard/settings`}
+              href={`/${locale}/dashboard/settings/security`}
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: 'var(--cp-cyan, #06b6d4)', textDecoration: 'underline' }}

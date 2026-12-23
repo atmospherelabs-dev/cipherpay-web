@@ -1,4 +1,5 @@
 import { ToastProvider } from '@/contexts/ToastContext';
+import './dashboard.css';
 
 export default function DashboardLayout({
   children,
@@ -7,7 +8,7 @@ export default function DashboardLayout({
 }) {
   return (
     <ToastProvider>
-      {children}
+      <div className="dash">{children}</div>
     </ToastProvider>
   );
 }

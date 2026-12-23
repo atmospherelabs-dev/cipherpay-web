@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { useToast } from '@/contexts/ToastContext';
@@ -13,9 +13,10 @@ interface RefundModalProps {
 
 export function RefundModal({ invoiceId, onClose, onRefunded }: RefundModalProps) {
   const [txid, setTxid] = useState('');
+  const open = useCallback((dialog: HTMLDialogElement | null) => { if (dialog && !dialog.open) dialog.showModal(); }, []);
   const { showToast } = useToast();
   const t = useTranslations('dashboard.refundModal');
-  const tc = useTranslations('common');
+  const tc = useTranslations('dashboard.common');
 
   const confirmRefund = async () => {
     try {
@@ -27,36 +28,19 @@ export function RefundModal({ invoiceId, onClose, onRefunded }: RefundModalProps
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }} onClick={onClose}>
-      <div className="panel" style={{ maxWidth: 440, width: '100%' }} onClick={(e) => e.stopPropagation()}>
-        <div className="panel-header">
-          <span className="panel-title">{t('title')}</span>
-        </div>
-        <div className="panel-body">
-          <p style={{ fontSize: 11, color: 'var(--cp-text-muted)', marginBottom: 16, lineHeight: 1.6 }}>
-            {t('description')}
-          </p>
-          <div className="form-group">
-            <label className="form-label">{t('txidLabel')}</label>
-            <input
-              type="text"
-              value={txid}
-              onChange={(e) => setTxid(e.target.value)}
-              placeholder={t('txidPlaceholder')}
-              className="input"
-              style={{ fontFamily: 'monospace', fontSize: 10 }}
-            />
-          </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button onClick={onClose} className="btn" style={{ flex: 1 }}>
-              {tc('cancel')}
-            </button>
-            <button onClick={confirmRefund} className="btn-primary" style={{ flex: 1, background: 'var(--cp-yellow)', borderColor: 'var(--cp-yellow)' }}>
-              {t('confirmRefund')}
-            </button>
-          </div>
+    <dialog ref={open} className="dash-menu" style={{ width: 'min(440px, calc(100vw - 32px))' }} aria-label={t('title')} onClose={onClose}>
+      <div className="stack" style={{ padding: 24 }}>
+        <h2>{t('title')}</h2>
+        <p className="muted">{t('description')}</p>
+        <label className="field">
+          {t('txidLabel')}
+          <input type="text" value={txid} onChange={(e) => setTxid(e.target.value)} placeholder={t('txidPlaceholder')} className="input mono" />
+        </label>
+        <div className="row actions">
+          <button type="button" onClick={onClose} className="btn">{tc('cancel')}</button>
+          <button type="button" onClick={confirmRefund} className="btn-primary">{t('confirmRefund')}</button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -8,6 +8,8 @@ import { Spinner } from '@/components/Spinner';
 import { SUPPORTED_CURRENCIES, currencySymbol } from '@/lib/currency';
 import { useToast } from '@/contexts/ToastContext';
 import type { TabAction } from '../DashboardClient';
+import { Status } from '../components/Status';
+import { useDates } from '../components/format';
 
 interface EventsTabProps {
   events: EventSummary[];
@@ -20,28 +22,9 @@ interface EventsTabProps {
   clearAction?: () => void;
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const colorMap: Record<string, string> = {
-    active: 'var(--cp-green)',
-    draft: 'var(--cp-text-dim)',
-    cancelled: 'var(--cp-red)',
-    past: 'var(--cp-text-muted)',
-  };
-  const color = colorMap[status] || 'var(--cp-text-dim)';
-  return (
-    <span style={{
-      fontSize: 9, fontWeight: 600, letterSpacing: 0.5,
-      color, background: `${color}15`, padding: '2px 7px', borderRadius: 3,
-      border: `1px solid ${color}30`,
-    }}>
-      {status.toUpperCase()}
-    </span>
-  );
-}
-
 function HelperText({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', marginTop: 4, lineHeight: 1.4 }}>
+    <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 4, lineHeight: 1.4 }}>
       {children}
     </div>
   );
@@ -64,7 +47,7 @@ function DateTimePicker({ value, onChange, label }: {
 
   return (
     <div>
-      {label && <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 0.5, marginBottom: 4, textTransform: 'uppercase' }}>{label}</div>}
+      {label && <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginBottom: 4,  }}>{label}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 6 }}>
         <input className="input" type="date" value={dateVal} onChange={(e) => handleDateChange(e.target.value)} />
         <input className="input" type="time" value={timeVal} onChange={(e) => handleTimeChange(e.target.value)} disabled={!dateVal}
@@ -85,7 +68,8 @@ function SoldDisplay({ sold, capacity, t }: { sold: number; capacity: number | n
 export const EventsTab = memo(function EventsTab({ events, loadingEvents, reloadEvents, checkoutOrigin, hasLumaKey, isTestnet, initialAction, clearAction }: EventsTabProps) {
   const { showToast } = useToast();
   const t = useTranslations('dashboard.events');
-  const tc = useTranslations('common');
+  const tc = useTranslations('dashboard.common');
+  const { date, dateTime } = useDates();
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [showLumaImport, setShowLumaImport] = useState(false);
@@ -393,7 +377,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
           <button
             onClick={() => { setSelectedEvent(null); setEditing(false); }}
             className="btn btn-small"
-            style={{ fontSize: 10 }}
+            style={{ fontSize: 12 }}
           >
             {t('backToEvents')}
           </button>
@@ -429,7 +413,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                 }}
                 className="btn btn-small"
                 disabled={lumaSyncing}
-                style={{ fontSize: 9, color: 'var(--cp-warm)', borderColor: 'var(--cp-warm-border)', opacity: lumaSyncing ? 0.5 : 1 }}
+                style={{ fontSize: 12, color: 'var(--cp-warm)', borderColor: 'var(--cp-warm-border)', opacity: lumaSyncing ? 0.5 : 1 }}
               >
                 {lumaSyncing ? t('lumaSyncing') : t('lumaSyncButton')}
               </button>
@@ -438,7 +422,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
               <button
                 onClick={() => startEditing(event)}
                 className="btn btn-small"
-                style={{ fontSize: 9 }}
+                style={{ fontSize: 12 }}
               >
                 {t('editEvent')}
               </button>
@@ -448,8 +432,8 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                 onClick={() => { cancelEvent(event.id); setSelectedEvent(null); }}
                 style={{
                   background: 'none', border: 'none', color: 'var(--cp-red)',
-                  cursor: 'pointer', fontSize: 9, fontFamily: 'inherit',
-                  letterSpacing: 1, padding: 0, opacity: 0.7,
+                  cursor: 'pointer', fontSize: 12, fontFamily: 'inherit',
+                  padding: 0, opacity: 0.7,
                 }}
               >
                 {t('cancelEvent')}
@@ -476,7 +460,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                   <div className="dash-date-location" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'end' }}>
                     <DateTimePicker value={editDate} onChange={setEditDate} label={t('date')} />
                     <div>
-                      <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 0.5, marginBottom: 4, textTransform: 'uppercase' }}>{t('location')}</div>
+                      <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginBottom: 4,  }}>{t('location')}</div>
                       <input className="input" placeholder={t('locationPlaceholder')} value={editLocation} onChange={(e) => setEditLocation(e.target.value)} />
                     </div>
                   </div>
@@ -485,7 +469,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                   <button className="btn-primary" onClick={() => saveEdit(event.id)} disabled={saving} style={{ opacity: saving ? 0.5 : 1 }}>
                     {saving ? <Spinner size={12} /> : t('saveChanges')}
                   </button>
-                  <button className="btn btn-small" onClick={() => setEditing(false)} style={{ fontSize: 10 }}>
+                  <button className="btn btn-small" onClick={() => setEditing(false)} style={{ fontSize: 12 }}>
                     {t('discardChanges')}
                   </button>
                 </div>
@@ -494,23 +478,23 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
                   <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--cp-text)' }}>{event.title}</span>
-                  <StatusBadge status={event.status} />
+                  <Status status={event.status} />
                 </div>
                 {event.description && (
-                  <div style={{ fontSize: 11, color: 'var(--cp-text-muted)', marginBottom: 8, lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 14, color: 'var(--cp-text-muted)', marginBottom: 8, lineHeight: 1.5 }}>
                     {event.description}
                   </div>
                 )}
-                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 10, color: 'var(--cp-text-dim)', marginTop: 8, alignItems: 'center' }}>
-                  {event.event_date && <span>{t('date')}: {new Date(event.event_date).toLocaleString()}</span>}
+                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 8, alignItems: 'center' }}>
+                  {event.event_date && <span>{t('date')}: {dateTime(event.event_date)}</span>}
                   {event.event_location && <span>{t('location')}: {event.event_location}</span>}
-                  <span>{t('created')}: {new Date(event.created_at).toLocaleDateString()}</span>
+                  <span>{t('created')}: {date(event.created_at)}</span>
                   {event.luma_event_url && (
                     <a
                       href={event.luma_event_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ color: 'var(--cp-warm)', textDecoration: 'none', fontWeight: 600, letterSpacing: 0.5 }}
+                      style={{ color: 'var(--cp-warm)', textDecoration: 'none', fontWeight: 600,  }}
                     >
                       {t('viewOnLuma')}
                     </a>
@@ -527,12 +511,12 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
               borderBottom: '1px solid var(--cp-border)',
               background: 'rgba(86,212,200,0.04)',
             }}>
-              <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 1, marginBottom: 6, textTransform: 'uppercase' }}>
+              <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginBottom: 6,  }}>
                 {t('buyLink')}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{
-                  fontSize: 11, fontFamily: 'var(--font-mono, monospace)', color: 'var(--cp-cyan)',
+                  fontSize: 14, fontFamily: 'var(--font-mono, monospace)', color: 'var(--cp-cyan)',
                   flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 }}>
                   {buyLink}
@@ -543,7 +527,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
-                    fontSize: 9, letterSpacing: 0.5, color: 'var(--cp-text-dim)',
+                    fontSize: 12, color: 'var(--cp-text-dim)',
                     textDecoration: 'none', whiteSpace: 'nowrap',
                   }}
                 >
@@ -558,17 +542,17 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
             <div className="section-label">{t('attendance')}</div>
             <div className="dash-date-location" style={{ display: 'grid', gridTemplateColumns: event.luma_event_id ? '1fr' : '1fr 1fr', gap: 12 }}>
               <div style={{ border: '1px solid var(--cp-border)', borderRadius: 6, padding: '12px 16px' }}>
-                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--cp-cyan)' }}>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--cp-cyan)' }}>
                   <SoldDisplay sold={event.sold_count} capacity={event.total_capacity} t={t} />
                 </div>
-                <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', letterSpacing: 0.5 }}>
+                <div style={{ fontSize: 12, color: 'var(--cp-text-dim)',  }}>
                   {event.luma_event_id ? t('registered') : t('sold')}
                 </div>
               </div>
               {!event.luma_event_id && (
                 <div style={{ border: '1px solid var(--cp-border)', borderRadius: 6, padding: '12px 16px' }}>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--cp-green)' }}>{event.used_count}</div>
-                  <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', letterSpacing: 0.5 }}>{t('checkedIn')}</div>
+                  <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--cp-green)' }}>{event.used_count}</div>
+                  <div style={{ fontSize: 12, color: 'var(--cp-text-dim)',  }}>{t('checkedIn')}</div>
                 </div>
               )}
             </div>
@@ -580,7 +564,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
             {loadingTiers ? (
               <div style={{ padding: 12, textAlign: 'center' }}><Spinner size={16} /></div>
             ) : tiers.length === 0 ? (
-              <div style={{ fontSize: 10, color: 'var(--cp-text-dim)' }}>—</div>
+              <div style={{ fontSize: 12, color: 'var(--cp-text-dim)' }}>—</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {tiers.map((tier) => (
@@ -589,23 +573,23 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                     border: '1px solid var(--cp-border)', borderRadius: 6, padding: '10px 14px',
                   }}>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--cp-text)' }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cp-text)' }}>
                         {tier.label || tier.currency}
                       </div>
-                      <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 2 }}>
                         {currencySymbol(tier.currency)}{tier.unit_amount.toFixed(2)} {tier.currency}
                       </div>
                     </div>
                     <div style={{ textAlign: 'end' }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--cp-cyan)' }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--cp-cyan)' }}>
                         <SoldDisplay sold={tier.sold_count} capacity={tier.max_quantity} t={t} />
                       </div>
-                      <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 0.5 }}>{t('tierSold')}</div>
+                      <div style={{ fontSize: 12, color: 'var(--cp-text-dim)',  }}>{t('tierSold')}</div>
                     </div>
                     {!event.luma_event_id && (
                       <div style={{ textAlign: 'end' }}>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--cp-green)' }}>{tier.used_count}</div>
-                        <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 0.5 }}>{t('tierCheckedIn')}</div>
+                        <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--cp-green)' }}>{tier.used_count}</div>
+                        <div style={{ fontSize: 12, color: 'var(--cp-text-dim)',  }}>{t('tierCheckedIn')}</div>
                       </div>
                     )}
                   </div>
@@ -625,7 +609,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                   onClick={() => setScannerMode(scannerMode === 'camera' ? 'manual' : 'camera')}
                   style={{
                     background: 'none', border: 'none', color: 'var(--cp-cyan)',
-                    cursor: 'pointer', fontSize: 9, fontFamily: 'inherit', letterSpacing: 0.5,
+                    cursor: 'pointer', fontSize: 12, fontFamily: 'inherit',
                   }}
                 >
                   {scannerMode === 'camera' ? t('switchToManual') : t('switchToCamera')}
@@ -656,7 +640,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                     value={scanCode}
                     onChange={(e) => { setScanCode(e.target.value); setScanResult(null); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') handleScan(); }}
-                    style={{ flex: 1, fontFamily: 'var(--font-geist-mono), monospace', fontSize: 11 }}
+                    style={{ flex: 1, fontFamily: 'var(--font-geist-mono), monospace', fontSize: 14 }}
                   />
                   <button className="btn-primary" onClick={handleScan} disabled={scanning || !scanCode.trim()} style={{ opacity: scanning ? 0.5 : 1, whiteSpace: 'nowrap' }}>
                     {scanning ? t('scanning') : t('scanButton')}
@@ -670,11 +654,11 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                   border: `1px solid ${scanResult.valid ? 'var(--cp-green)' : scanResult.voided ? 'var(--cp-red)' : 'var(--cp-yellow)'}`,
                   background: scanResult.valid ? 'rgba(34,197,94,0.06)' : scanResult.voided ? 'rgba(239,68,68,0.06)' : 'rgba(245,158,11,0.06)',
                 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: scanResult.valid ? 'var(--cp-green)' : scanResult.voided ? 'var(--cp-red)' : 'var(--cp-yellow)' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: scanResult.valid ? 'var(--cp-green)' : scanResult.voided ? 'var(--cp-red)' : 'var(--cp-yellow)' }}>
                     {scanResult.valid ? t('scanResultValid') : scanResult.voided ? t('scanResultVoided') : t('scanResultUsed')}
                   </div>
-                  <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', marginTop: 2 }}>
-                    {t('ticketStatus')}: {scanResult.ticket_status.toUpperCase()}
+                  <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 2 }}>
+                    {t('ticketStatus')}: <Status status={scanResult.ticket_status} />
                   </div>
                 </div>
               )}
@@ -685,11 +669,11 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
           <div style={{ padding: 24, borderBottom: '1px solid var(--cp-border)' }}>
             <div className="section-label">{t('details')}</div>
             <div className="stat-row" style={{ marginBottom: 10 }}>
-              <span style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('eventId')}</span>
+              <span style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('eventId')}</span>
               <CopyButton text={event.id} label={event.id.substring(0, 8) + '...'} />
             </div>
             <div className="stat-row">
-              <span style={{ fontSize: 11, color: 'var(--cp-text-dim)' }}>{t('productId')}</span>
+              <span style={{ fontSize: 14, color: 'var(--cp-text-dim)' }}>{t('productId')}</span>
               <CopyButton text={event.product_id} label={event.product_id.substring(0, 8) + '...'} />
             </div>
           </div>
@@ -700,9 +684,9 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
 
   // ─── List view ───
   return (
-    <div className="panel">
-      <div className="panel-header">
-        <span className="panel-title">{t('title')}</span>
+    <div className="stack">
+      <div className="page-head">
+        <div><h1>{t('title')}</h1><p>{t('subtitle')}</p></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {isTestnet && (
             <button
@@ -720,23 +704,19 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                     .finally(() => setLumaLoading(false));
                 }
               }}
-              className="btn btn-small"
-              style={{ color: 'var(--cp-warm)', borderColor: 'var(--cp-warm-border)' }}
+              className="btn"
             >
               {showLumaImport ? tc('cancel') : t('importFromLuma')}
             </button>
           )}
-          <button onClick={() => setShowAddForm(!showAddForm)} className="btn btn-small">
+          <button onClick={() => setShowAddForm(!showAddForm)} className={showAddForm ? 'btn' : 'btn-primary'}>
             {showAddForm ? tc('cancel') : t('addEvent')}
           </button>
         </div>
       </div>
-      <div className="panel-subtitle">
-        {t('subtitle')}
-      </div>
 
       {showAddForm && (
-        <div className="panel-body" style={{ borderBottom: '1px solid var(--cp-border)' }}>
+        <div className="card">
           <div className="form-group">
             <label className="form-label">{t('titleLabel')}</label>
             <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('titlePlaceholder')} className="input" />
@@ -751,7 +731,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
             <div className="dash-date-location" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'end' }}>
               <DateTimePicker value={eventDate} onChange={setEventDate} label={t('date')} />
               <div>
-                <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 0.5, marginBottom: 4, textTransform: 'uppercase' }}>{t('location')}</div>
+                <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginBottom: 4,  }}>{t('location')}</div>
                 <input className="input" placeholder={t('locationPlaceholder')} value={eventLocation} onChange={(e) => setEventLocation(e.target.value)} />
               </div>
             </div>
@@ -774,7 +754,7 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
                     onClick={() => removeCreateTier(i)}
                     style={{
                       background: 'none', border: 'none', color: 'var(--cp-text-dim)',
-                      cursor: 'pointer', fontSize: 14, fontFamily: 'inherit',
+                      cursor: 'pointer', fontSize: 16, fontFamily: 'inherit',
                       padding: '0 4px', opacity: 0.5, transition: 'opacity 0.15s', flexShrink: 0,
                     }}
                     onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--cp-red)'; }}
@@ -793,8 +773,8 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
               onClick={addCreateTier}
               style={{
                 background: 'none', border: 'none', color: 'var(--cp-cyan)',
-                cursor: 'pointer', fontSize: 10, fontFamily: 'inherit',
-                letterSpacing: 0.5, padding: 0,
+                cursor: 'pointer', fontSize: 12, fontFamily: 'inherit',
+                padding: 0,
               }}
             >
               {t('addTier')}
@@ -808,27 +788,27 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
       )}
 
       {showLumaImport && (
-        <div className="panel-body" style={{ borderBottom: '1px solid var(--cp-border)', padding: '20px 24px' }}>
-          <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>{t('lumaImportTitle')}</div>
-          <div style={{ fontSize: 10, color: 'var(--cp-text-muted)', marginBottom: 16 }}>{t('lumaImportSubtitle')}</div>
+        <div className="card">
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{t('lumaImportTitle')}</div>
+          <div style={{ fontSize: 12, color: 'var(--cp-text-muted)', marginBottom: 16 }}>{t('lumaImportSubtitle')}</div>
           {lumaLoading ? (
-            <div style={{ textAlign: 'center', padding: 24 }}><Spinner size={18} /><div style={{ fontSize: 10, color: 'var(--cp-text-dim)', marginTop: 8 }}>{t('lumaLoading')}</div></div>
+            <div style={{ textAlign: 'center', padding: 24 }}><Spinner size={18} /><div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 8 }}>{t('lumaLoading')}</div></div>
           ) : lumaEvents.length === 0 ? (
-            <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', textAlign: 'center', padding: 16 }}>{t('lumaNoEvents')}</div>
+            <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', textAlign: 'center', padding: 16 }}>{t('lumaNoEvents')}</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {lumaEvents.map((ev) => (
                 <div key={ev.api_id} style={{ border: '1px solid var(--cp-border)', borderRadius: 6, padding: '12px 16px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 600 }}>{ev.name}</div>
+                      <div style={{ fontSize: 14, fontWeight: 600 }}>{ev.name}</div>
                       {ev.start_at && (
-                        <div style={{ fontSize: 10, color: 'var(--cp-text-muted)', marginTop: 2 }}>
+                        <div style={{ fontSize: 12, color: 'var(--cp-text-muted)', marginTop: 2 }}>
                           {new Date(ev.start_at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                         </div>
                       )}
                       {ev.ticket_types.length > 0 && (
-                        <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', marginTop: 4 }}>
+                        <div style={{ fontSize: 12, color: 'var(--cp-text-dim)', marginTop: 4 }}>
                           {t('lumaTicketTypes')}: {ev.ticket_types.map(tt => tt.name || 'General').join(', ')}
                         </div>
                       )}
@@ -860,65 +840,34 @@ export const EventsTab = memo(function EventsTab({ events, loadingEvents, reload
         </div>
       )}
 
-      {loadingEvents ? (
-        <div className="empty-state">
-          <Spinner />
-        </div>
-      ) : events.length === 0 ? (
-        <div className="empty-state">
-          <div className="icon">&#9783;</div>
-          <div>{t('noEvents')}</div>
-        </div>
-      ) : (
-        events.map((event) => (
-          <div
-            key={event.id}
-            className="invoice-card"
-            onClick={() => setSelectedEvent(event.id)}
-            style={{ cursor: 'pointer' }}
-          >
-            <div className="invoice-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="invoice-id">{event.title}</span>
-                <StatusBadge status={event.status} />
-                {event.luma_event_id && (
-                  <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: 0.5, color: 'var(--cp-warm)', background: 'var(--cp-warm-bg)', padding: '2px 7px', borderRadius: 3, border: '1px solid var(--cp-warm-border)' }}>
-                    {t('lumaBadge')}
-                  </span>
-                )}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--cp-cyan)' }}>
-                  <SoldDisplay sold={event.sold_count} capacity={event.total_capacity} t={t} /> {t('soldShort')}
-                </span>
-                {event.used_count > 0 && (
-                  <span style={{ fontSize: 10, color: 'var(--cp-green)' }}>
-                    {event.used_count} {t('inShort')}
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="invoice-meta">
-              {event.event_date && (
-                <span style={{ color: 'var(--cp-text-dim)' }}>
-                  {new Date(event.event_date).toLocaleDateString()}
-                </span>
-              )}
-              {event.event_location && (
-                <>
-                  <span style={{ color: 'var(--cp-text-dim)', opacity: 0.4 }}>·</span>
-                  <span style={{ color: 'var(--cp-text-dim)' }}>{event.event_location}</span>
-                </>
-              )}
-              {!event.event_date && !event.event_location && (
-                <span style={{ color: 'var(--cp-text-dim)' }}>
-                  {new Date(event.created_at).toLocaleDateString()}
-                </span>
-              )}
-            </div>
+      {loadingEvents ? <div className="empty-state"><Spinner size={20} /></div>
+        : events.length === 0 ? !showAddForm && !showLumaImport && (
+          <div className="card empty-state">
+            <h2>{t('noEvents')}</h2>
+            <p>{t('subtitle')}</p>
+            <button type="button" className="btn-primary" onClick={() => setShowAddForm(true)}>{t('addEvent')}</button>
           </div>
-        ))
-      )}
+        ) : (
+          <div className="card table-card">
+            <table className="table">
+              <thead><tr><th>{t('titleLabel')}</th><th className="hide-phone">{t('date')}</th><th className="end">{t('sold')}</th><th className="end">{t('ticketStatus')}</th></tr></thead>
+              <tbody>
+                {events.map(event => (
+                  <tr key={event.id} data-link onClick={() => setSelectedEvent(event.id)}>
+                    <td>
+                      <button type="button" className="link" style={{ color: 'inherit', textAlign: 'start' }}>{event.title}</button>
+                      <div className="muted" style={{ fontSize: 12 }}>{[event.event_location, event.luma_event_id && t('lumaBadge')].filter(Boolean).join(' · ')}</div>
+                      {event.event_date && <div className="only-phone">{date(event.event_date)}</div>}
+                    </td>
+                    <td className="muted hide-phone">{event.event_date ? date(event.event_date) : '—'}</td>
+                    <td className="end"><SoldDisplay sold={event.sold_count} capacity={event.total_capacity} t={t} />{event.used_count > 0 && <div className="muted" style={{ fontSize: 12 }}>{t('checkedInCount', { count: event.used_count })}</div>}</td>
+                    <td className="end"><Status status={event.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
     </div>
   );
 });

@@ -1,427 +1,276 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import type { MerchantInfo, Invoice, Product, BillingSummary, ZecRates, EventSummary } from '@/lib/api';
-import { zecToFiat, fiatLabel } from '@/lib/currency';
-import type { Tab } from '../routes';
-import type { TabAction, TabNavigateOptions } from '../DashboardClient';
-import { ZecMapPrompt } from '@/components/ZecMapPrompt';
+import { needsAttention, type EventSummary, type Invoice, type MerchantInfo, type ZecRates } from '@/lib/api';
+import { supportsWebAuthn } from '@/contexts/AuthContext';
+import { Spinner } from '@/components/Spinner';
+import type { TabAction } from '../DashboardClient';
+import { paymentHref, tabHref, type Tab } from '../routes';
+import { PaymentsTable } from '../components/PaymentsTable';
+import { QuickInvoice } from '../components/QuickInvoice';
+import { CheckoutLink, InvoiceSummary, PaymentSteps, useLiveInvoice } from '../components/LiveInvoice';
+import { Status } from '../components/Status';
+import { approxFiat, invoiceTitle, useDates, zec } from '../components/format';
 
 interface OverviewTabProps {
   merchant: MerchantInfo;
-  products: Product[];
   invoices: Invoice[];
   loadingInvoices: boolean;
-  billing: BillingSummary | null;
   zecRates: ZecRates | null;
   displayCurrency: string;
-  setTab: (t: Tab) => void;
-  navigateTo: (t: Tab, options?: TabNavigateOptions) => void;
-  navigateWithAction: (t: Tab, action?: TabAction) => void;
   events: EventSummary[];
-  hasLumaKey?: boolean;
-  isTestnet: boolean;
+  navigate: (tab: Tab, action?: TabAction) => void;
+  reload: () => void;
 }
 
-function SetupChecklist({
-  nameConfigured,
-  emailConfigured,
-  webhookConfigured,
-  setupDone,
-  setupTotal,
-  onGoSettings,
-  t,
-  tc,
-}: {
-  nameConfigured: boolean;
-  emailConfigured: boolean;
-  webhookConfigured: boolean;
-  setupDone: number;
-  setupTotal: number;
-  onGoSettings: () => void;
-  t: ReturnType<typeof useTranslations<'dashboard.overview'>>;
-  tc: ReturnType<typeof useTranslations<'common'>>;
-}) {
-  const progress = setupTotal > 0 ? Math.round((setupDone / setupTotal) * 100) : 0;
+const HOUR = 3_600_000;
+const SEEN_KEY = 'cp_first_payment_seen';
+const within = (iso: string | null, ms: number) => !!iso && Date.now() - new Date(iso).getTime() < ms;
 
+export const OverviewTab = memo(function OverviewTab(props: OverviewTabProps) {
+  const { merchant, invoices, loadingInvoices, displayCurrency, navigate, reload } = props;
+  const paid = merchant.stats.paid ?? merchant.stats.confirmed;
+  const [following, setFollowing] = useState<string | null>(null);
+  const [seen, setSeen] = useState(() => localStorage.getItem(SEEN_KEY) === merchant.id);
+
+  const own = invoices.filter(inv => inv.product_name !== 'Fee Settlement');
+  // Until the first payment, Home is about the newest invoice that is still worth
+  // acting on. Once it is paid, it stays for a day or until dismissed.
+  const candidate = paid === 0
+    ? own.find(inv => inv.status !== 'expired' || inv.received_zatoshis > 0 || within(inv.expires_at, HOUR))
+    : paid === 1 && !seen ? own.find(inv => inv.status === 'confirmed' && within(inv.confirmed_at, 24 * HOUR)) : undefined;
+  const candidateId = candidate?.id;
+  useEffect(() => { if (candidateId) setFollowing(id => id ?? candidateId); }, [candidateId]);
+  const current = own.find(inv => inv.id === (following ?? candidateId));
+
+  const finish = () => {
+    localStorage.setItem(SEEN_KEY, merchant.id);
+    setSeen(true);
+    setFollowing(null);
+  };
+
+  if (loadingInvoices && !invoices.length) {
+    return <div className="empty-state"><Spinner size={20} /></div>;
+  }
+  if (current && !seen) {
+    return <FirstPayment key={current.id} invoice={current} merchant={merchant} displayCurrency={displayCurrency} navigate={navigate} reload={reload} finish={finish} restart={() => setFollowing('new')} />;
+  }
+  if (paid === 0) {
+    return <Start displayCurrency={displayCurrency} navigate={navigate} onCreated={id => { setFollowing(id); reload(); }} />;
+  }
+  return <Home {...props} own={own} paid={paid} />;
+});
+
+function Start({ displayCurrency, navigate, onCreated }: {
+  displayCurrency: string;
+  navigate: OverviewTabProps['navigate'];
+  onCreated: (id: string) => void;
+}) {
+  const t = useTranslations('dashboard.first');
   return (
-    <div className="panel dash-overview-setup">
-      <div className="panel-header">
-        <span className="panel-title">{t('accountSetup')}</span>
-        <span style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 0.5 }}>
-          {t('setupProgress', { done: setupDone, total: setupTotal })}
-        </span>
+    <div className="stack">
+      <div className="page-head"><div><h1>{t('title')}</h1><p>{t('intro')}</p></div></div>
+      <div className="card stack">
+        <QuickInvoice displayCurrency={displayCurrency} onCreated={onCreated} />
+        <p className="muted">{t('selfPay')}</p>
       </div>
-      <div className="panel-body">
-        <div className="dash-overview-setup-progress">
-          <div className="dash-overview-setup-progress-bar" style={{ width: `${progress}%` }} />
-        </div>
-        {!nameConfigured || !emailConfigured || !webhookConfigured ? (
-          <p style={{ fontSize: 10, color: 'var(--cp-text-dim)', margin: '0 0 12px' }}>{t('setupIncomplete')}</p>
-        ) : null}
-        <div className="stat-row">
-          <span style={{ color: 'var(--cp-text-muted)' }}>{t('storeName')}</span>
-          {nameConfigured ? (
-            <span style={{ color: 'var(--cp-green)', fontSize: 14, fontWeight: 700 }}>✓</span>
-          ) : (
-            <button onClick={onGoSettings} className="dash-setup-link">{tc('setUp')}</button>
-          )}
-        </div>
-        <div className="stat-row">
-          <span style={{ color: 'var(--cp-text-muted)' }}>{t('recoveryEmail')}</span>
-          {emailConfigured ? (
-            <span style={{ color: 'var(--cp-green)', fontSize: 14, fontWeight: 700 }}>✓</span>
-          ) : (
-            <button onClick={onGoSettings} className="dash-setup-link">{tc('setUp')}</button>
-          )}
-        </div>
-        <div className="stat-row">
-          <span style={{ color: 'var(--cp-text-muted)' }}>{t('webhook')}</span>
-          {webhookConfigured ? (
-            <span style={{ color: 'var(--cp-green)', fontSize: 14, fontWeight: 700 }}>✓</span>
-          ) : (
-            <button onClick={onGoSettings} className="dash-setup-link">{tc('setUp')}</button>
-          )}
-        </div>
+      <div className="row muted" style={{ gap: '8px 24px' }}>
+        <span>{t('later')} <button type="button" className="link" onClick={() => navigate('links', 'create-link')}>{t('createLink')}</button></span>
+        <span>{t('usingApi')} <Link className="link" href={tabHref('apiKeys')}>{t('developerSetup')}</Link></span>
       </div>
     </div>
   );
 }
 
-export const OverviewTab = memo(function OverviewTab({
-  merchant, invoices, loadingInvoices, zecRates, displayCurrency,
-  setTab, navigateTo, navigateWithAction, events, isTestnet,
-}: OverviewTabProps) {
-  const t = useTranslations('dashboard.overview');
-  const tc = useTranslations('common');
+function FirstPayment({ invoice, merchant, displayCurrency, navigate, reload, finish, restart }: {
+  invoice: Invoice;
+  merchant: MerchantInfo;
+  displayCurrency: string;
+  navigate: OverviewTabProps['navigate'];
+  reload: () => void;
+  finish: () => void;
+  restart: () => void;
+}) {
+  const t = useTranslations('dashboard.first');
+  const live = useLiveInvoice(invoice, reload);
+  const partial = needsAttention(live);
 
-  const pending = invoices.filter(i => i.status === 'pending').length;
-  const detected = invoices.filter(i => i.status === 'detected' || i.status === 'underpaid').length;
-  const needsAttention = pending + detected;
-  const totalFiat = zecToFiat(merchant.stats.total_zec, zecRates, displayCurrency);
-  const recentInvoices = [...invoices]
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 5);
-  const activeEvents = events.filter(e => e.status === 'active');
-  const upcomingEvents = activeEvents
-    .filter(e => e.event_date)
-    .sort((a, b) => new Date(a.event_date!).getTime() - new Date(b.event_date!).getTime())
+  if (live.status === 'confirmed' || live.status === 'refunded') {
+    return (
+      <div className="stack" role="status">
+        <div className="card card-good stack">
+          <div className="row" style={{ gap: 16, flexWrap: 'nowrap' }}>
+            <div className="tick">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+            </div>
+            <div><h1>{t('paidTitle')}</h1><p className="muted">{t('paidIntro')}</p></div>
+          </div>
+          <InvoiceSummary invoice={live} displayCurrency={displayCurrency} />
+          <PaymentSteps status="confirmed" />
+          <div className="row actions">
+            <Link href={paymentHref(live.id)} className="btn-primary" onClick={finish}>{t('viewPayment')}</Link>
+            <button type="button" className="btn" onClick={() => { finish(); navigate('invoices', 'create-paylink'); }}>{t('another')}</button>
+            <button type="button" className="btn" onClick={finish}>{t('goHome')}</button>
+          </div>
+        </div>
+        <h2>{t('nextSteps')}</h2>
+        <Suggestions merchant={merchant} navigate={navigate} withLink />
+      </div>
+    );
+  }
+
+  const state = partial ? (live.status === 'expired' ? 'partial' : 'underpaid')
+    : live.status === 'expired' ? 'expired'
+    : live.status === 'detected' ? 'detected' : 'waiting';
+  return (
+    <div className="stack">
+      <div className="page-head" role="status"><div><h1>{t(`${state}Title`)}</h1><p>{t(`${state}Intro`)}</p></div></div>
+      <div className="card stack">
+        <InvoiceSummary invoice={live} displayCurrency={displayCurrency} />
+        {(state === 'waiting' || state === 'detected') && <PaymentSteps status={live.status} />}
+        {state === 'waiting' && <CheckoutLink invoice={invoice} />}
+        {state === 'detected' && <p className="muted">{t('waitForConfirmed')}</p>}
+        {partial && (
+          <>
+            <Shortfall invoice={live} />
+            <div className="row actions"><Link href={paymentHref(live.id)} className="btn-primary">{t('review')}</Link></div>
+          </>
+        )}
+        {state === 'expired' && (
+          <>
+            <div className="row actions"><button type="button" className="btn-primary" onClick={restart}>{t('newInvoice')}</button></div>
+            <p className="muted">{t('later')} <button type="button" className="link" onClick={() => navigate('links', 'create-link')}>{t('createLink')}</button></p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Shortfall({ invoice }: { invoice: Invoice }) {
+  const t = useTranslations('dashboard.invoices');
+  return (
+    <dl className="details">
+      <dt>{t('requested')}</dt><dd className="mono">{zec(invoice.price_zatoshis)}</dd>
+      <dt>{t('received')}</dt><dd className="mono">{zec(invoice.received_zatoshis)}</dd>
+      <dt>{t('missing')}</dt><dd className="mono">{zec(Math.max(0, invoice.price_zatoshis - invoice.received_zatoshis))}</dd>
+    </dl>
+  );
+}
+
+function Home({ merchant, zecRates, displayCurrency, events, navigate, own, paid }: OverviewTabProps & { own: Invoice[]; paid: number }) {
+  const t = useTranslations('dashboard.overview');
+  const { date } = useDates();
+  const { stats } = merchant;
+  const received = stats.received_zatoshis ?? Math.round(stats.total_zec * 1e8);
+  const fiat = approxFiat(received, zecRates, displayCurrency);
+  const attention = own.filter(inv => needsAttention(inv) && within(inv.created_at, 30 * 24 * HOUR));
+  const attentionCount = stats.needs_attention ?? attention.length;
+  const upcoming = events
+    .filter(e => e.status === 'active' && e.event_date && new Date(e.event_date).getTime() > Date.now() - 24 * HOUR)
+    .sort((a, b) => a.event_date!.localeCompare(b.event_date!))
     .slice(0, 3);
 
-  const webhookConfigured = !!merchant.webhook_url;
-  const emailConfigured = merchant.has_recovery_email;
-  const nameConfigured = !!merchant.name;
-  const setupSteps = [nameConfigured, emailConfigured, webhookConfigured];
-  const setupDone = setupSteps.filter(Boolean).length;
-  const setupTotal = setupSteps.length;
-  const setupComplete = setupDone === setupTotal;
-  const isNewMerchant = merchant.stats.total_invoices === 0;
-  const showZecMap = nameConfigured && merchant.stats.confirmed > 0;
-
-  const [showMoreMenu, setShowMoreMenu] = useState(false);
-
-  const quickActionsPanel = (
-    <div className="panel dash-overview-actions" style={{ overflow: 'visible', zIndex: 2, position: 'relative' }}>
-      <div className="panel-header">
-        <span className="panel-title">{t('quickActions')}</span>
-      </div>
-      <div className="panel-body dash-quick-actions-bar">
-        <button onClick={() => navigateWithAction('links', 'create-link')} className="btn-primary">
-          {t('createPayLink')}
-        </button>
-        <button onClick={() => navigateWithAction('invoices', 'create-paylink')} className="btn">
-          {t('quickInvoice')}
-        </button>
-        <button onClick={() => navigateWithAction('products', 'add-product')} className="btn">
-          {t('addProduct')}
-        </button>
-        <button onClick={() => setTab('pos')} className="btn">
-          {t('openPos')}
-        </button>
-        <div className="dash-quick-actions-more-wrap">
-          <button
-            onClick={() => setShowMoreMenu(!showMoreMenu)}
-            className="btn dash-quick-actions-more"
-          >
-            {t('moreActions')} <span style={{ fontSize: 8, marginInlineStart: 2, opacity: 0.6 }}>▼</span>
-          </button>
-          {showMoreMenu && (
-            <div className="dash-more-menu">
-              <button
-                onClick={() => { setShowMoreMenu(false); navigateWithAction('links', 'create-donation-link'); }}
-                className="dash-dropdown-item"
-              >
-                {t('createDonationLink')}
-              </button>
-              <button
-                onClick={() => { setShowMoreMenu(false); navigateWithAction('events', 'create-event'); }}
-                className="dash-dropdown-item"
-              >
-                {t('newCipherEvent')}
-              </button>
-              {isTestnet && (
-                <button
-                  onClick={() => { setShowMoreMenu(false); navigateWithAction('events', 'import-luma'); }}
-                  className="dash-dropdown-item"
-                  style={{ color: 'var(--cp-warm)' }}
-                >
-                  {t('importFromLuma')}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* Header */}
-      <div className="dash-overview-header">
-        <h1 className="dash-overview-title">
-          {isNewMerchant
-            ? t('welcomeNew')
-            : t('welcomeBack', { name: merchant.name || t('yourStore') })}
-        </h1>
+    <div className="stack">
+      <div className="page-head"><div><h1>{t('title')}</h1>{merchant.name && <p>{merchant.name}</p>}</div></div>
+
+      <div className="stats">
+        <div className="card stat">
+          <div className="muted">{t('received')}</div>
+          <div className="stat-value">{zec(received)}</div>
+          <small>{fiat && `${t('about', { amount: fiat })} · `}{t('notBalance')}</small>
+        </div>
+        <Link href={`${tabHref('invoices')}?status=paid`} className="card stat">
+          <div className="muted">{t('paid')}</div>
+          <div className="stat-value">{paid}</div>
+          {!!stats.payment_methods?.crosschain && <small>{t('crosschainCount', { count: stats.payment_methods.crosschain })}</small>}
+        </Link>
+        <Link href={`${tabHref('invoices')}?status=attention`} className="card stat">
+          <div className="muted">{t('needsAttention')}</div>
+          <div className="stat-value" style={attentionCount ? { color: 'var(--cp-warm)' } : undefined}>{attentionCount}</div>
+        </Link>
       </div>
 
-      {/* New merchants: setup + get started (full width) */}
-      {isNewMerchant && !setupComplete && (
-        <SetupChecklist
-          nameConfigured={nameConfigured}
-          emailConfigured={emailConfigured}
-          webhookConfigured={webhookConfigured}
-          setupDone={setupDone}
-          setupTotal={setupTotal}
-          onGoSettings={() => setTab('settings')}
-          t={t}
-          tc={tc}
-        />
-      )}
-
-      {isNewMerchant && (
-        <div className="panel dash-get-started-panel">
-          <div className="panel-body" style={{ padding: '24px 20px', textAlign: 'center' }}>
-            <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--cp-text)', margin: '0 0 8px' }}>
-              {t('getStartedTitle')}
-            </h2>
-            <p style={{ fontSize: 11, color: 'var(--cp-text-dim)', margin: '0 0 16px', maxWidth: 420, marginInline: 'auto' }}>
-              {t('getStartedDesc')}
-            </p>
-            <button
-              onClick={() => navigateWithAction('links', 'create-link')}
-              className="btn-primary"
-              style={{ fontSize: 11 }}
-            >
-              {t('getStartedCta')}
-            </button>
-            <p style={{ fontSize: 10, color: 'var(--cp-text-dim)', margin: '16px 0 0' }}>
-              {t('docsHelp')}{' '}
-              <Link href="/docs/quickstart" style={{ color: 'var(--cp-cyan)', textDecoration: 'none' }}>
-                {t('docsQuickstart')}
-              </Link>
-            </p>
+      {attention.slice(0, 3).map(inv => (
+        <div key={inv.id} className="card card-tight row-between">
+          <div className="row">
+            <Status status="underpaid" />
+            <span>{t.rich('partial', {
+              item: invoiceTitle(inv), received: zec(inv.received_zatoshis).replace(' ZEC', ''), requested: zec(inv.price_zatoshis),
+              m: chunks => <span className="mono">{chunks}</span>,
+            })}</span>
           </div>
+          <Link href={paymentHref(inv.id)} className="link">{t('review')}</Link>
         </div>
-      )}
+      ))}
 
-      {/* Returning merchant layout */}
-      {!isNewMerchant && (
-        <div className="dash-overview-returning">
-          {!setupComplete && (
-            <div className="dash-overview-hero-setup">
-              <SetupChecklist
-                nameConfigured={nameConfigured}
-                emailConfigured={emailConfigured}
-                webhookConfigured={webhookConfigured}
-                setupDone={setupDone}
-                setupTotal={setupTotal}
-                onGoSettings={() => setTab('settings')}
-                t={t}
-                tc={tc}
-              />
-            </div>
-          )}
-          <div className="dash-overview-hero-stats">
-            <div className="dash-stat-grid dash-stat-grid--3">
-              <div
-                className="panel dash-stat-card"
-                style={{ textAlign: 'center', cursor: 'pointer' }}
-                onClick={() => navigateTo('cashOut')}
-              >
-                <div className="panel-body" style={{ padding: '20px 12px' }}>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--cp-text)', lineHeight: 1.2 }}>
-                    {merchant.stats.total_zec.toFixed(4)}
-                  </div>
-                  <div style={{ fontSize: 9, letterSpacing: 1, color: 'var(--cp-text-muted)', marginTop: 6 }}>
-                    {t('totalZec')}
-                  </div>
-                  {totalFiat !== null && (
-                    <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', marginTop: 4 }}>
-                      {fiatLabel(totalFiat, displayCurrency).trim()}
-                    </div>
-                  )}
-                  <div style={{ fontSize: 9, color: 'var(--cp-cyan)', marginTop: 4, letterSpacing: 0.5 }}>
-                    {t('viewCashOut')} →
-                  </div>
-                </div>
-              </div>
-              <div
-                className="panel dash-stat-card"
-                style={{ textAlign: 'center', cursor: 'pointer' }}
-                onClick={() => navigateTo('invoices', { statusFilter: 'confirmed' })}
-              >
-                <div className="panel-body" style={{ padding: '20px 12px' }}>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--cp-text)', lineHeight: 1.2 }}>
-                    {merchant.stats.confirmed}
-                  </div>
-                  <div style={{ fontSize: 9, letterSpacing: 1, color: 'var(--cp-text-muted)', marginTop: 6 }}>
-                    {t('confirmed')}
-                  </div>
-                  <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', marginTop: 2 }}>
-                    {t('ofTotal', { total: merchant.stats.total_invoices })}
-                  </div>
-                  {merchant.stats.payment_methods && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 12px', marginTop: 10, fontSize: 11, color: 'var(--cp-text-muted)' }}>
-                      <span>{t('directZecCount', { count: merchant.stats.payment_methods.direct_zec })}</span>
-                      <span style={{ color: 'var(--cp-cyan)' }}>{t('crosschainCount', { count: merchant.stats.payment_methods.crosschain })}</span>
-                      {merchant.stats.payment_methods.verifying > 0 && <span>{t('verifyingMethod', { count: merchant.stats.payment_methods.verifying })}</span>}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div
-                className={`panel dash-stat-card${needsAttention > 0 ? ' dash-stat-card--attention' : ''}`}
-                style={{ textAlign: 'center', cursor: 'pointer' }}
-                onClick={() => navigateTo('invoices', { statusFilter: 'attention' })}
-              >
-                <div className="panel-body" style={{ padding: '20px 12px' }}>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: needsAttention > 0 ? 'var(--cp-yellow)' : 'var(--cp-text)', lineHeight: 1.2 }}>
-                    {needsAttention}
-                  </div>
-                  <div style={{ fontSize: 9, letterSpacing: 1, color: 'var(--cp-text-muted)', marginTop: 6 }}>
-                    {t('needsAttention')}
-                  </div>
-                  {detected > 0 && (
-                    <div style={{ fontSize: 9, color: 'var(--cp-purple)', marginTop: 2 }}>
-                      {t('detected', { count: detected })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-          {quickActionsPanel}
-          <div className="panel dash-overview-recent">
-            <div className="panel-header">
-              <span className="panel-title">{t('recentActivity')}</span>
-              <button onClick={() => setTab('invoices')} className="btn btn-small">{tc('viewAll')}</button>
-            </div>
-            <div className="panel-body">
-              {loadingInvoices ? (
-                <div style={{ fontSize: 10, color: 'var(--cp-text-dim)', padding: '12px 0' }}>{tc('loading')}</div>
-              ) : recentInvoices.length === 0 ? (
-                <div style={{ fontSize: 11, color: 'var(--cp-text-dim)', padding: '16px 0', textAlign: 'center' }}>
-                  {t('noInvoicesYet')}
-                </div>
-              ) : (
-                recentInvoices.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="stat-row dash-activity-row"
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => navigateTo('invoices', { invoiceId: inv.id })}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cp-text)' }}>
-                          {inv.product_name || inv.memo_code}
-                        </span>
-                        {(inv.is_donation || inv.is_event || inv.product_name === 'Fee Settlement') && (
-                          <span style={{ fontSize: 8, fontWeight: 600, letterSpacing: 0.5, color: inv.product_name === 'Fee Settlement' ? 'var(--cp-cyan)' : 'var(--cp-text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 5px', borderRadius: 3 }}>
-                            {inv.product_name === 'Fee Settlement' ? 'BILLING' : inv.is_donation ? 'DONATION' : inv.is_luma ? 'LUMA' : 'TICKET'}
-                          </span>
-                        )}
-                      </div>
-                      <span style={{ fontSize: 9, color: 'var(--cp-text-dim)' }}>
-                        {new Date(inv.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                      <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cp-text)' }}>
-                        {inv.price_zec.toFixed(4)} ZEC
-                      </span>
-                      <span className={`status-badge ${
-                        inv.status === 'confirmed' ? 'status-confirmed' :
-                        inv.status === 'detected' || inv.status === 'underpaid' ? 'status-detected' :
-                        inv.status === 'expired' ? 'status-expired' :
-                        inv.status === 'refunded' ? 'status-expired' :
-                        'status-pending'
-                      }`} style={{ fontSize: 9, minWidth: 60, textAlign: 'center' }}>
-                        {inv.status.toUpperCase()}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+      <div className="card table-card" style={{ paddingTop: 16 }}>
+        <div className="row-between" style={{ padding: '0 12px 8px' }}>
+          <h2>{t('recent')}</h2>
+          <Link href={tabHref('invoices')} className="link">{t('viewAll')}</Link>
         </div>
-      )}
+        <PaymentsTable invoices={own.slice(0, 5)} displayCurrency={displayCurrency} />
+      </div>
 
-      {/* Upcoming events */}
-      {!isNewMerchant && upcomingEvents.length > 0 && (
-        <div className="panel">
-          <div className="panel-header">
-            <span className="panel-title">{t('upcomingEvents')}</span>
-            <button onClick={() => setTab('events')} className="btn btn-small">{tc('viewAll')}</button>
+      {upcoming.length > 0 && (
+        <div className="card">
+          <div className="row-between" style={{ marginBottom: 12 }}>
+            <h2>{t('upcomingEvents')}</h2>
+            <Link href={tabHref('events')} className="link">{t('viewAll')}</Link>
           </div>
-          <div className="panel-body">
-            {upcomingEvents.map((ev) => (
-              <div key={ev.id} className="stat-row dash-activity-row" style={{ cursor: 'pointer' }} onClick={() => setTab('events')}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cp-text)' }}>
-                      {ev.title}
-                    </span>
-                    {ev.luma_event_id && (
-                      <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: 0.5, color: 'var(--cp-warm)', background: 'var(--cp-warm-bg)', padding: '1px 5px', borderRadius: 3, border: '1px solid var(--cp-warm-border)' }}>
-                        LUMA
-                      </span>
-                    )}
-                  </div>
-                  <span style={{ fontSize: 9, color: 'var(--cp-text-dim)' }}>
-                    {new Date(ev.event_date!).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-                    {ev.event_location && ` · ${ev.event_location}`}
-                  </span>
-                </div>
-                <div style={{ flexShrink: 0, textAlign: 'end' }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--cp-text)' }}>
-                    {ev.total_capacity != null
-                      ? `${ev.sold_count} / ${ev.total_capacity}`
-                      : ev.sold_count}
-                  </span>
-                  <div style={{ fontSize: 9, color: 'var(--cp-text-dim)', letterSpacing: 0.5 }}>
-                    {t('soldLabel')}
-                  </div>
-                </div>
-              </div>
+          <ul className="items">
+            {upcoming.map(ev => (
+              <li key={ev.id}>
+                <div>{ev.title}<div className="muted">{[date(ev.event_date!), ev.event_location].filter(Boolean).join(' · ')}</div></div>
+                <span className="muted">{ev.total_capacity != null ? `${ev.sold_count} / ${ev.total_capacity}` : ev.sold_count} {t('soldLabel')}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* ZecMap — after first confirmed payment */}
-      {showZecMap && (
-        <div className="panel">
-          <div className="panel-body">
-            <ZecMapPrompt namespace="dashboard.overview" />
-          </div>
-        </div>
-      )}
+      <Suggestions merchant={merchant} navigate={navigate} dismissible />
     </div>
   );
-});
+}
+
+/** What is still worth setting up. Everything here is optional. */
+function Suggestions({ merchant, navigate, withLink, dismissible }: {
+  merchant: MerchantInfo;
+  navigate: OverviewTabProps['navigate'];
+  withLink?: boolean;
+  dismissible?: boolean;
+}) {
+  const t = useTranslations('dashboard.suggest');
+  const key = `cp_suggest_dismissed_${merchant.id}`;
+  const [dismissed, setDismissed] = useState<string[]>(() => (localStorage.getItem(key) ?? '').split(','));
+  const all: { id: string; show: boolean; go: () => void }[] = [
+    { id: 'passkey', show: !merchant.has_passkeys && supportsWebAuthn(), go: () => navigate('security') },
+    { id: 'link', show: !!withLink, go: () => navigate('links', 'create-link') },
+    { id: 'email', show: !merchant.has_recovery_email, go: () => navigate('settings') },
+    { id: 'name', show: !merchant.name, go: () => navigate('settings') },
+    { id: 'zecmap', show: !withLink && !!merchant.name, go: () => { window.open('https://zecmap.com/', '_blank', 'noopener'); } },
+  ];
+  return (
+    <div className="stack-s">
+      {all.filter(s => s.show && !(dismissible && dismissed.includes(s.id))).slice(0, withLink ? 3 : 2).map(s => (
+        <div key={s.id} className="card card-tight row-between">
+          <div className="grow" style={{ minWidth: 200 }}><strong style={{ fontWeight: 600 }}>{t(`${s.id}.title`)}</strong><div className="muted">{t(`${s.id}.text`)}</div></div>
+          <div className="row">
+            {dismissible && (
+              <button type="button" className="btn btn-cancel" onClick={() => {
+                const next = [...dismissed, s.id];
+                localStorage.setItem(key, next.join(','));
+                setDismissed(next);
+              }}>{t('notNow')}</button>
+            )}
+            <button type="button" className="btn" onClick={s.go}>{t(`${s.id}.action`)}</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

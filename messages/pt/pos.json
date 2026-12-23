@@ -66,18 +66,18 @@
     "description": "Configure um PIN de 4 dígitos para acesso dos funcionários ao POS. Funcionários podem cobrar mas não acessam configurações, chaves API ou faturamento.",
     "currentPin": "PIN configurado",
     "noPin": "PIN não configurado",
-    "setPin": "DEFINIR PIN",
-    "changePin": "ALTERAR PIN",
-    "removePin": "REMOVER",
+    "setPin": "Definir PIN",
+    "changePin": "Alterar PIN",
+    "removePin": "Remover",
     "newPinLabel": "Novo PIN de 4 dígitos",
     "confirmLabel": "Confirmar PIN",
     "mismatch": "Os PINs não coincidem",
     "tooShort": "O PIN deve ter 4 dígitos",
-    "save": "SALVAR",
-    "saving": "SALVANDO...",
+    "save": "Salvar",
+    "saving": "Salvando...",
     "saved": "PIN do POS salvo",
     "removed": "PIN do POS removido",
     "failed": "Erro ao salvar o PIN",
-    "openPos": "ABRIR POS"
+    "openPos": "Abrir POS"
   }
 }

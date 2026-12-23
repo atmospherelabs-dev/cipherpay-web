@@ -20,6 +20,10 @@ export interface MerchantInfo {
     total_invoices: number;
     confirmed: number;
     total_zec: number;
+    // Absent from API versions before the redesigned dashboard.
+    paid?: number;
+    received_zatoshis?: number;
+    needs_attention?: number;
     payment_methods?: { direct_zec: number; crosschain: number; verifying: number } | null;
   };
 }
@@ -562,6 +566,30 @@ export interface ShopifyDeployStatus {
   version?: { name: string | null; url: string | null } | null;
 }
 
+export interface InvoiceFilter {
+  /** An invoice status, `paid` or `attention`. */
+  status?: string;
+  type?: '' | 'payment' | 'donation' | 'recurring';
+  from?: string;
+  q?: string;
+}
+
+export function needsAttention(inv: Invoice): boolean {
+  return inv.received_zatoshis > 0 && (inv.status === 'underpaid' || inv.status === 'expired');
+}
+
+function matchesFilter(inv: Invoice, { status, type, from, q }: InvoiceFilter): boolean {
+  if (inv.product_name === 'Fee Settlement') return false;
+  if (status === 'attention' ? !needsAttention(inv)
+    : status === 'paid' ? !['confirmed', 'refunded'].includes(inv.status)
+    : status && inv.status !== status) return false;
+  if (type === 'donation' ? !inv.is_donation
+    : type === 'recurring' ? !inv.subscription_id
+    : type === 'payment' && (inv.is_donation || inv.subscription_id)) return false;
+  if (from && inv.created_at < from) return false;
+  return !q || [inv.memo_code, inv.product_name, inv.id].some(v => v?.toLowerCase().includes(q.toLowerCase()));
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -614,6 +642,25 @@ export const api = {
   me: () => request<MerchantInfo>('/api/merchants/me'),
 
   myInvoices: () => request<Invoice[]>('/api/merchants/me/invoices'),
+
+  /** One filtered page. An API version without paging returns its newest 100, filtered here. */
+  invoicePage: async (filter: InvoiceFilter, limit: number, offset: number): Promise<{ invoices: Invoice[]; total: number }> => {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    for (const [key, value] of Object.entries(filter)) if (value) params.set(key, value);
+    const page = await request<{ invoices: Invoice[]; total: number } | Invoice[]>(`/api/merchants/me/invoices?${params}`);
+    if (!Array.isArray(page)) return page;
+    const matching = page.filter(inv => matchesFilter(inv, filter));
+    return { invoices: matching.slice(offset, offset + limit), total: matching.length };
+  },
+
+  myInvoice: async (id: string): Promise<Invoice | null> => {
+    try {
+      return await request<Invoice>(`/api/merchants/me/invoices/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.status !== 404) throw err;
+      return (await api.myInvoices()).find(inv => inv.id === id) ?? null;
+    }
+  },
 
   updateMe: (data: { name?: string; webhook_url?: string; recovery_email?: string; luma_api_key?: string; crosschain_enabled?: boolean; payment_email_notifications?: boolean }) =>
     request<{ status: string }>('/api/merchants/me', {

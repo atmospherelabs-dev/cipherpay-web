@@ -16,8 +16,8 @@ export function ReferralBilling({ summary, assets, reload }: { summary: Referral
     catch (e) { setMessage(e instanceof Error ? e.message : t('failed')); }
     finally { setBusy(false); }
   }
-  return <details style={{ paddingTop: 4, marginTop: 12, fontSize: 12 }}>
-    <summary style={{ cursor: 'pointer', padding: '8px 0', fontWeight: 600 }}>{t('title')}</summary>
+  return <details className="card card-tight">
+    <summary>{t('title')}</summary>
     <p style={{ color: 'var(--cp-text-muted)', lineHeight: 1.6, margin: '8px 0 16px' }}>{t('terms')}</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
       <code style={{ overflowWrap: 'anywhere' }}>{summary.code}</code>
@@ -37,7 +37,7 @@ export function ReferralBilling({ summary, assets, reload }: { summary: Referral
     <p style={{ color: 'var(--cp-text-muted)', lineHeight: 1.6, margin: '12px 0 16px' }}>{t('held')}</p>
     {summary.applied ? <p>{t('applied')}</p> : <form onSubmit={e => { e.preventDefault(); void apply(); }} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       <label style={{ flex: '1 1 180px', minWidth: 0 }}>{t('label')}<input className="input" style={{ width: '100%', marginTop: 8 }} value={code} onChange={e => setCode(e.target.value)} maxLength={40} autoComplete="off" disabled={busy} placeholder="CPREF-…" /></label>
-      <button className="btn btn-small" style={{ alignSelf: 'end', minHeight: 38, opacity: busy || !code.trim() ? 0.5 : 1 }} disabled={busy || !code.trim()}>{t('apply')}</button>
+      <button className="btn btn-small" style={{ alignSelf: 'end', opacity: busy || !code.trim() ? 0.5 : 1 }} disabled={busy || !code.trim()}>{t('apply')}</button>
     </form>}
     {message && <p role="status">{message}</p>}
   </details>;

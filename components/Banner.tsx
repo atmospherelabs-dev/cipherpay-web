@@ -34,13 +34,14 @@ export function Banner({ variant, title, description, action }: BannerProps) {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: 16,
     }}>
       <div>
-        <div style={{ fontSize: 12, fontWeight: 700, color: s.color, letterSpacing: 1 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: s.color }}>
           {title}
         </div>
         {description && (
-          <div style={{ fontSize: 10, color: 'var(--cp-text-muted)', marginTop: 4 }}>
+          <div style={{ fontSize: 14, color: 'var(--cp-text-muted)', marginTop: 4 }}>
             {description}
           </div>
         )}

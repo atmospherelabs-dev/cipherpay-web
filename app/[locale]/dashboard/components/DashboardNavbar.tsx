@@ -20,7 +20,7 @@ export const DashboardNavbar = memo(function DashboardNavbar({
   merchant, zecRates, displayCurrency, onLogout,
 }: DashboardNavbarProps) {
   const t = useTranslations('dashboard.navbar');
-  const tc = useTranslations('common');
+  const tc = useTranslations('dashboard.common');
   const sym = currencySymbol(displayCurrency);
   const rateKey = `zec_${displayCurrency.toLowerCase()}` as keyof ZecRates;
   const rateValue = zecRates && typeof zecRates[rateKey] === 'number'
@@ -36,7 +36,7 @@ export const DashboardNavbar = memo(function DashboardNavbar({
         </span>
         <div className="dash-nav-divider" style={{ width: 1, height: 20, background: 'var(--cp-border)' }} />
         <span className="tag dash-nav-network" style={{ padding: '0 10px', height: 36, display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
-          {t('dashboardPrefix')} // {merchant.payment_address.startsWith('utest') ? t('testnet') : t('mainnet')}
+          {merchant.payment_address.startsWith('utest') ? t('testnet') : t('mainnet')}
         </span>
         <div className="dash-nav-divider" style={{ width: 1, height: 20, background: 'var(--cp-border)' }} />
         <LanguageSwitcher />

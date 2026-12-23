@@ -66,18 +66,18 @@
     "description": "Set a 4-digit PIN for employee access to the POS register. Employees can ring up sales but cannot access dashboard settings, API keys, or billing.",
     "currentPin": "PIN is set",
     "noPin": "No PIN configured",
-    "setPin": "SET PIN",
-    "changePin": "CHANGE PIN",
-    "removePin": "REMOVE",
+    "setPin": "Set PIN",
+    "changePin": "Change PIN",
+    "removePin": "Remove",
     "newPinLabel": "New 4-digit PIN",
     "confirmLabel": "Confirm PIN",
     "mismatch": "PINs do not match",
     "tooShort": "PIN must be 4 digits",
-    "save": "SAVE",
-    "saving": "SAVING...",
+    "save": "Save",
+    "saving": "Saving...",
     "saved": "POS PIN saved",
     "removed": "POS PIN removed",
     "failed": "Failed to save PIN",
-    "openPos": "OPEN POS"
+    "openPos": "Open POS"
   }
 }
