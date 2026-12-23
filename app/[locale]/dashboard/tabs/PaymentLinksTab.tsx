@@ -227,9 +227,11 @@ export const PaymentLinksTab = memo(function PaymentLinksTab({
   };
 
   const handleToggle = async (link: PaymentLink) => {
+    const campaign = link.mode === 'donation';
+    if (campaign && link.active && !confirm(t('confirmClose'))) return;
     try {
       await api.updatePaymentLink(link.id, { active: !link.active });
-      showToast(link.active ? t('deactivated') : t('activated'));
+      showToast(t(link.active ? (campaign ? 'closed' : 'deactivated') : (campaign ? 'reopened' : 'activated')));
       loadLinks();
     } catch {
       showToast(t('updateFailed'), true);
@@ -375,16 +377,16 @@ export const PaymentLinksTab = memo(function PaymentLinksTab({
           price?.label,
           dc && (dc.campaign_goal ? t('raisedOf', { raised: money(link.total_raised, dc.currency), goal: money(dc.campaign_goal, dc.currency) }) : link.total_raised > 0 && t('raised', { raised: money(link.total_raised, dc.currency) })),
           link.mode === 'donation' ? t('donations', { count: link.total_confirmed ?? 0 }) : t('invoices', { count: link.total_created }),
-          link.mode === 'donation' && link.listed && t('listedShort'),
+          link.mode === 'donation' && link.active && link.listed && t('listedShort'),
           link.success_url && t('redirects', { host: URL.canParse(link.success_url) ? new URL(link.success_url).hostname : link.success_url }),
         ].filter(Boolean);
         return (
           <section key={link.id} className="card card-tight stack-s">
             <div className="row-between">
-              <h2 className="row" style={{ gap: 8 }}>{link.name || price?.productName || t('untitled')}<Status status={link.active ? 'active' : 'inactive'} /></h2>
+              <h2 className="row" style={{ gap: 8 }}>{link.name || price?.productName || t('untitled')}<Status status={link.active ? 'active' : link.mode === 'donation' ? 'closed' : 'inactive'} /></h2>
               <div className="row" style={{ gap: 8 }}>
                 {link.mode === 'donation' && <button type="button" className="btn btn-small" onClick={() => handleEditDonation(link)}>{tc('edit')}</button>}
-                <button type="button" className="btn btn-small" onClick={() => handleToggle(link)}>{link.active ? t('deactivate') : t('activate')}</button>
+                <button type="button" className="btn btn-small" onClick={() => handleToggle(link)}>{link.mode === 'donation' ? t(link.active ? 'close' : 'reopen') : t(link.active ? 'deactivate' : 'activate')}</button>
                 <button type="button" className="btn btn-small btn-danger" onClick={() => handleDelete(link)}>{t('delete')}</button>
               </div>
             </div>

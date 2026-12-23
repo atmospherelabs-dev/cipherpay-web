@@ -9,5 +9,8 @@
   "maxAmount": "الحد الأقصى للتبرع هو {amount}",
   "received": "مستلمة",
   "currentValue": "القيمة الحالية",
-  "poweredBy": "تبرعات خاصة مدعومة من CipherPay + Zcash"
+  "poweredBy": "تبرعات خاصة مدعومة من CipherPay + Zcash",
+  "closedTitle": "هذه الحملة مغلقة",
+  "closedText": "لم تعد تقبل التبرعات.",
+  "closedLink": "عرض الحملات المفتوحة"
 }
