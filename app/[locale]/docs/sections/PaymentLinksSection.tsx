@@ -54,7 +54,7 @@ export default function PaymentLinksSection() {
         1. Buyer opens your payment link<br />
         2. A new invoice is created at the current exchange rate<br />
         3. Buyer pays via the standard CipherPay checkout (QR code, wallet link, or Zipher CLI)<br />
-        4. Your webhook fires with <Code>invoice.confirmed</Code><br />
+        4. Your webhook fires with <Code>confirmed</Code><br />
         5. If <Code>success_url</Code> is set, the buyer is redirected after confirmation
       </div>
 

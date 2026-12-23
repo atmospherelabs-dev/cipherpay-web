@@ -390,7 +390,7 @@ export default async function LandingPage() {
               steps={[
                 { actor: 'agent', title: t('agentsStep1'), detail: 'GET /api/premium — no credentials' },
                 { actor: 'server', title: t('agentsStep2'), detail: '402 Payment Required — amount, address, memo' },
-                { actor: 'agent', title: t('agentsStep3'), detail: 'Orchard shielded tx — sender, receiver, amount encrypted' },
+                { actor: 'agent', title: t('agentsStep3'), detail: 'Shielded tx — sender, receiver, amount encrypted' },
                 { actor: 'cipherpay', title: t('agentsStep4'), detail: 'IVK trial decryption — stateless, no custody' },
                 { actor: 'server', title: t('agentsStep5'), detail: '200 OK — resource delivered' },
               ]}
