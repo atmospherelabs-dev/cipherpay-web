@@ -21,11 +21,11 @@
   "s2a4": "No en la versión actual. Cambiar la UFVK requiere que el escáner mantenga la clave antigua activa hasta que se resuelvan todas las facturas pendientes. Por ahora, si necesitas rotar tu clave de visualización, crea una nueva cuenta de comerciante. La rotación de UFVK está planificada para una futura versión.",
   "s3Title": "Cómo funciona",
   "s3q1": "¿Cómo detecta CipherPay los pagos?",
-  "s3a1": "Cada factura obtiene una dirección de pago única derivada de tu clave de visualización (UFVK). CipherPay escanea el mempool de Zcash y los bloques nuevos, realizando descifrado de prueba Orchard en transacciones blindadas. Cuando se detecta un pago a la dirección única de una factura, se empareja automáticamente — no se requiere memo. Esto permite detección de pagos en menos de un minuto, a menudo en segundos.",
+  "s3a1": "Cada factura obtiene una dirección de pago única derivada de tu clave de visualización (UFVK). CipherPay escanea el mempool de Zcash y los bloques nuevos, realizando descifrado de prueba en transacciones blindadas de Orchard e Ironwood. Cuando se detecta un pago a la dirección única de una factura, se empareja automáticamente — no se requiere memo. Esto permite detección de pagos en menos de un minuto, a menudo en segundos.",
   "s3q2": "¿Qué es el código de referencia (ej. CP-C6CDB775)?",
   "s3a2": "Cada factura obtiene un código de referencia para identificación. Se incluye en el URI de Zcash como memo informativo, pero la detección de pago no depende de él. CipherPay empareja los pagos por su dirección criptográfica única, así que el comprador solo escanea el código QR y envía. No hay nada que copiar o escribir.",
   "s3q3": "¿Qué pasa si el comprador envía el monto incorrecto?",
-  "s3a3": "CipherPay acepta pagos dentro del 0.5% del precio de la factura para compensar redondeos de billetera y diferencias en comisiones de red. Si un pago está significativamente por debajo, se ignora y la factura permanece pendiente. El comprador tendría que enviar el monto correcto.",
+  "s3a3": "CipherPay acepta pagos dentro del 0.5% del precio de la factura para compensar redondeos de billetera y diferencias en comisiones de red. Si llega menos, la factura se marca como pago insuficiente y el checkout muestra el monto restante, que el comprador puede enviar antes de que venza la factura. Los montos muy pequeños se ignoran, salvo que completen el pago.",
   "s3q4": "¿Cuánto duran las facturas?",
   "s3a4": "Por defecto, 30 minutos. Esta ventana fija el tipo de cambio ZEC/EUR o ZEC/USD al momento de crear la factura, protegiendo tanto al comerciante como al comprador de la volatilidad del precio. Si la factura expira, debe crearse una nueva (con un tipo actualizado). La duración de expiración es configurable vía INVOICE_EXPIRY_MINUTES para instancias auto-hospedadas.",
   "s4Title": "Seguridad",
@@ -41,9 +41,9 @@
   "s4a5": "Usa una clave API restringida (cpay_rk_...). Créala desde Dashboard → Configuración → Claves con permisos. Las claves restringidas pueden crear facturas, verificar x402, gestionar sesiones de agente y ejecutar suscripciones, pero no pueden cambiar la configuración de la cuenta, rotar otras claves, liquidar facturación ni eliminar la cuenta. Si una clave restringida se filtra, el daño se limita a tus operaciones de pago — no a tu cuenta. Consulta la documentación de Claves API para ver la lista completa de restricciones.",
   "s5Title": "Auto-hospedaje y precios",
   "s5q1": "¿Puedo auto-hospedar CipherPay?",
-  "s5a1": "Sí. CipherPay es completamente open-source. Clona el repositorio, configura tus variables de entorno (UFVK, URL de la API de CipherScan, base de datos) y ejecuta el binario Rust. Usa SQLite como base de datos — ligero y sin configuración. El soporte para PostgreSQL está planeado para una versión futura.",
+  "s5a1": "Sí. CipherPay es completamente open-source. Clona el repositorio, configura tus variables de entorno (UFVK, URL de la API de ZecBlock, base de datos) y ejecuta el binario Rust. Usa SQLite como base de datos — ligero y sin configuración. El soporte para PostgreSQL está planeado para una versión futura.",
   "s5q2": "¿Qué necesito para auto-hospedar?",
-  "s5a2": "Un servidor con Rust instalado (o usa la imagen Docker), acceso a una instancia de la API de CipherScan (los endpoints públicos de testnet/mainnet funcionan) y una billetera Zcash para generar tu UFVK. Los requisitos mínimos son modestos; el binario Rust es liviano.",
+  "s5a2": "Un servidor con Rust instalado (o usa la imagen Docker), acceso a una instancia de la API de ZecBlock (los endpoints públicos de testnet/mainnet funcionan) y una billetera Zcash para generar tu UFVK. Los requisitos mínimos son modestos; el binario Rust es liviano.",
   "s5q3": "¿CipherPay es gratuito?",
   "s5a3": "No. CipherPay cobra un 1% de comisión por cada pago. Más adelante, se planean niveles de suscripción con límites de tasa y funciones premium. El auto-hospedaje siempre será gratuito.",
   "s5q4": "¿Puedo pagar CipherPay con ZEC?",
@@ -98,6 +98,6 @@
   "s10q5": "¿Cómo funcionan los reembolsos para pagos de agentes IA?",
   "s10a5": "Los agentes IA que usan Zipher pueden incluir una dirección de retorno blindada en el memo de la transacción al pagar. Si se incluye, el comerciante tiene una ruta de reembolso mientras la transacción permanece completamente blindada en la cadena. Si se omite, el pago tiene máxima privacidad pero sin ruta automática de reembolso. Para pagos basados en sesiones (MPP), el saldo no utilizado puede reembolsarse a una dirección pre-especificada al cerrar la sesión. Para pagos x402, los reembolsos generalmente no son necesarios ya que el agente solo paga por lo que recibe.",
 
-  "footerPoweredBy": "Powered by CipherScan",
+  "footerPoweredBy": "Powered by ZecBlock",
   "footerHome": "Inicio"
 }
