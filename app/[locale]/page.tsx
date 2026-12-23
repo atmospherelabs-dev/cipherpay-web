@@ -94,7 +94,7 @@ export default async function LandingPage() {
       <SiteHeader />
       <main>
         <section className={styles.hero}>
-          <MeshGradient />
+          <div className={styles.mesh}><MeshGradient /></div>
           <div className={styles.heroInner}>
             <div>
               <h1>{t.rich('hero.title', { accent })}</h1>
@@ -169,7 +169,7 @@ export default async function LandingPage() {
                     <img src={`/chains/${icon}.png`} alt="" width={26} height={26} />
                     <div>
                       <h3>{name}</h3>
-                      <ul className={styles.assets}>
+                      <ul className={styles.assets} dir="ltr">
                         {assets.map(symbol => (
                           <li key={symbol} style={{ '--i': animatedTokens.indexOf(symbol) } as CSSProperties}>{symbol}</li>
                         ))}
