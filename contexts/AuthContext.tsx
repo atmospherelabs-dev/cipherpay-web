@@ -3,11 +3,14 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api, ApiError, type MerchantInfo } from '@/lib/api';
 
+/** 'failed' is a refused token or passkey, 'unavailable' is anything else: network, rate limit, server error. */
+export type SignInResult = 'ok' | 'failed' | 'unavailable';
+
 interface AuthContextType {
   merchant: MerchantInfo | null;
   loading: boolean;
-  login: (token: string) => Promise<boolean>;
-  loginWithPasskey: () => Promise<boolean>;
+  login: (token: string) => Promise<SignInResult>;
+  loginWithPasskey: () => Promise<SignInResult>;
   logout: () => Promise<void>;
   refreshMerchant: () => Promise<void>;
 }
@@ -15,8 +18,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   merchant: null,
   loading: true,
-  login: async () => false,
-  loginWithPasskey: async () => false,
+  login: async () => 'failed',
+  loginWithPasskey: async () => 'failed',
   logout: async () => {},
   refreshMerchant: async () => {},
 });
@@ -74,18 +77,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     checkSession();
   }, [checkSession]);
 
-  const login = async (token: string): Promise<boolean> => {
+  const login = async (token: string): Promise<SignInResult> => {
     try {
       await api.createSession(token);
       await checkSession();
-      return true;
-    } catch {
-      return false;
+      return 'ok';
+    } catch (err) {
+      return err instanceof ApiError && err.status === 401 ? 'failed' : 'unavailable';
     }
   };
 
-  const loginWithPasskey = async (): Promise<boolean> => {
-    if (!supportsWebAuthn()) return false;
+  const loginWithPasskey = async (): Promise<SignInResult> => {
+    if (!supportsWebAuthn()) return 'failed';
     try {
       const { challenge_id, options } = await api.passkeyLoginBegin();
 
@@ -105,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
 
       const assertion = await navigator.credentials.get({ publicKey }) as PublicKeyCredential;
-      if (!assertion) return false;
+      if (!assertion) return 'failed';
 
       const response = assertion.response as AuthenticatorAssertionResponse;
       const credential = {
@@ -122,9 +125,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await api.passkeyLoginComplete({ challenge_id, credential });
       await checkSession();
-      return true;
-    } catch {
-      return false;
+      return 'ok';
+    } catch (err) {
+      // A closed or timed-out browser prompt is a DOMException; fetch failures are TypeErrors.
+      const refused = err instanceof DOMException || (err instanceof ApiError && err.status < 500 && err.status !== 429);
+      return refused ? 'failed' : 'unavailable';
     }
   };
 

@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { api, type MerchantInfo, type PasskeyInfo } from '@/lib/api';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/contexts/ToastContext';
-import { supportsWebAuthn, bufferToBase64url, base64urlToBuffer } from '@/contexts/AuthContext';
+import { supportsWebAuthn } from '@/contexts/AuthContext';
+import { createPasskey } from '@/lib/passkey';
 import { RevealedSecret, Setting, SettingGroup } from '../components/Setting';
 import { useDates } from '../components/format';
 
@@ -108,43 +109,7 @@ function PasskeySettings({ merchant, reloadMerchant }: { merchant: MerchantInfo;
       setStep('registering');
       setAdding(true);
       try {
-        const { challenge_id, options } = await api.passkeyRegisterBegin();
-
-        const publicKey: PublicKeyCredentialCreationOptions = {
-          challenge: base64urlToBuffer(options.publicKey.challenge),
-          rp: options.publicKey.rp,
-          user: {
-            ...options.publicKey.user,
-            id: base64urlToBuffer(options.publicKey.user.id),
-          },
-          pubKeyCredParams: options.publicKey.pubKeyCredParams,
-          timeout: options.publicKey.timeout,
-          attestation: options.publicKey.attestation || 'none',
-          excludeCredentials: (options.publicKey.excludeCredentials || []).map(
-            (c: { id: string; type: string; transports?: string[] }) => ({
-              id: base64urlToBuffer(c.id),
-              type: c.type,
-              transports: c.transports,
-            }),
-          ),
-          authenticatorSelection: options.publicKey.authenticatorSelection,
-        };
-
-        const credential = await navigator.credentials.create({ publicKey }) as PublicKeyCredential;
-        if (!credential) { setAdding(false); resetFlow(); return; }
-
-        const attestResp = credential.response as AuthenticatorAttestationResponse;
-        const serialized = {
-          id: credential.id,
-          rawId: bufferToBase64url(credential.rawId),
-          type: credential.type,
-          response: {
-            attestationObject: bufferToBase64url(attestResp.attestationObject),
-            clientDataJSON: bufferToBase64url(attestResp.clientDataJSON),
-          },
-        };
-
-        await api.passkeyRegisterComplete({ challenge_id, credential: serialized });
+        await createPasskey();
         showToast(tp('added'));
         await loadPasskeys();
         await reloadMerchant();

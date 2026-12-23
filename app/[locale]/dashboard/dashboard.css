@@ -284,5 +284,9 @@
 .dash .auth-page main { flex: 1; display: grid; justify-items: center; align-content: center; padding: 48px 16px; }
 .dash .auth-page .card { width: 100%; max-width: 480px; }
 .dash .auth-page :is(.btn, .btn-primary) { width: 100%; }
+.dash .passkey-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; border: 1px solid color-mix(in srgb, var(--cp-cyan) 45%, transparent); border-radius: 8px; }
+.dash .passkey-offer .grow { flex-basis: 220px; }
+.dash .passkey-offer strong { font-weight: 600; }
+.dash .auth-page .passkey-offer .btn { width: auto; }
 .dash .note { padding: 12px 14px; background: var(--cp-hover); border-radius: 8px; color: var(--cp-text-muted); }
 .dash .note strong { display: block; color: var(--cp-text); font-weight: 600; }

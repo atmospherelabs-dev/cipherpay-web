@@ -1,16 +1,17 @@
 {
   "verifying": "Verificando token de recuperação...",
-  "failedTitle": "Recuperação Falhou",
+  "failedTitle": "A recuperação falhou",
   "error": "Erro",
   "noToken": "Nenhum token de recuperação fornecido",
   "recoveryFailed": "Recuperação falhou",
   "expiredDesc": "O link de recuperação pode ter expirado ou já ter sido usado. Cada link é válido por 1 hora e só pode ser usado uma vez.",
   "tryAgain": "Tentar novamente",
-  "login": "Login",
-  "successTitle": "Conta Recuperada",
+  "login": "Entrar",
+  "successTitle": "Conta recuperada",
   "success": "Sucesso",
-  "successDesc": "Sua conta foi recuperada. Aqui está seu novo token do painel. Salve agora — não será mostrado novamente.",
+  "successDesc": "Aqui está seu novo token do painel. Guarde-o agora: ele é exibido só uma vez.",
   "newToken": "Novo token do painel",
-  "oldTokenInvalidated": "Seu token anterior foi invalidado.",
-  "signInWithNew": "Entrar com novo token"
+  "oldTokenInvalidated": "Seu token anterior não funciona mais.",
+  "signInWithNew": "Entrar com novo token",
+  "signInFailed": "Não foi possível entrar agora. Seu token continua válido: guarde-o e tente de novo."
 }

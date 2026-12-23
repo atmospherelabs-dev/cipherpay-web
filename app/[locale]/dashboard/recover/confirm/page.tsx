@@ -8,7 +8,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { Spinner } from '@/components/Spinner';
-import { AuthShell } from '../../components/AuthShell';
+import { AuthShell, FormError } from '../../components/AuthShell';
 
 function RecoverConfirmInner() {
   const t = useTranslations('recoverConfirm');
@@ -20,6 +20,7 @@ function RecoverConfirmInner() {
   const [loading, setLoading] = useState(true);
   const [dashboardToken, setDashboardToken] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [signInFailed, setSignInFailed] = useState(false);
   const initiated = useRef(false);
 
   useEffect(() => {
@@ -61,7 +62,8 @@ function RecoverConfirmInner() {
         <div className="copy-box" style={{ color: 'var(--cp-text)' }}>{dashboardToken}</div>
         <span>{t('oldTokenInvalidated')}</span>
       </div>
-      <button type="button" className="btn-primary" onClick={async () => router.push(await login(dashboardToken) ? '/dashboard' : '/dashboard/login')}>{t('signInWithNew')}</button>
+      <FormError>{signInFailed && t('signInFailed')}</FormError>
+      <button type="button" className="btn-primary" onClick={async () => { if (await login(dashboardToken) === 'ok') router.push('/dashboard'); else setSignInFailed(true); }}>{t('signInWithNew')}</button>
     </AuthShell>
   );
 }

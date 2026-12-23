@@ -1,16 +1,17 @@
 {
   "verifying": "Verifying recovery token...",
-  "failedTitle": "Recovery Failed",
+  "failedTitle": "Recovery failed",
   "error": "Error",
   "noToken": "No recovery token provided",
   "recoveryFailed": "Recovery failed",
   "expiredDesc": "The recovery link may have expired or already been used. Each link is valid for 1 hour and can only be used once.",
   "tryAgain": "Try again",
-  "login": "Login",
-  "successTitle": "Account Recovered",
+  "login": "Sign in",
+  "successTitle": "Account recovered",
   "success": "Success",
-  "successDesc": "Your account has been recovered. Here is your new dashboard token. Save it now — it will not be shown again.",
+  "successDesc": "Here is your new dashboard token. Save it now, it is shown only once.",
   "newToken": "New dashboard token",
-  "oldTokenInvalidated": "Your old token has been invalidated.",
-  "signInWithNew": "Sign in with new token"
+  "oldTokenInvalidated": "Your old token no longer works.",
+  "signInWithNew": "Sign in with new token",
+  "signInFailed": "Could not sign you in just now. Your token is still valid: save it and try again."
 }
