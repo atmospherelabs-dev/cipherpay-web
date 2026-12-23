@@ -5,7 +5,8 @@ import { api, type RegisterResponse } from '@/lib/api';
 import { validateEmail, validateLength } from '@/lib/validation';
 import { CopyButton } from '@/components/CopyButton';
 import { Link, useRouter } from '@/i18n/navigation';
-import { useAuth } from '@/contexts/AuthContext';
+import { supportsWebAuthn, useAuth } from '@/contexts/AuthContext';
+import { createPasskey } from '@/lib/passkey';
 import { AuthShell, FormError } from '../components/AuthShell';
 import { useTranslations } from 'next-intl';
 
@@ -29,16 +30,16 @@ export default function RegisterPage() {
       const nameErr = validateLength(name, 100, t('nameLabel'));
       if (nameErr) { setError(nameErr); setLoading(false); return; }
     }
-    const ufvkLen = validateLength(ufvk, 2000, 'UFVK');
+    const ufvkLen = validateLength(ufvk, 2000, t('ufvkLabel'));
     if (ufvkLen) { setError(ufvkLen); setLoading(false); return; }
-    if (!ufvk.startsWith('uview') && !ufvk.startsWith('utest') && !ufvk.startsWith('uivk')) {
+    if (!ufvk.startsWith('uview') && !ufvk.startsWith('uivk')) {
       setError(t('ufvkError'));
       setLoading(false);
       return;
     }
     if (email) {
       const emailErr = validateEmail(email);
-      if (emailErr) { setError(`Email: ${emailErr}`); setLoading(false); return; }
+      if (emailErr) { setError(`${t('emailLabel')}: ${emailErr}`); setLoading(false); return; }
     }
 
     try {
@@ -57,11 +58,15 @@ export default function RegisterPage() {
   if (result) {
     const enter = async () => {
       setLoading(true);
-      router.push(await login(result.dashboard_token) ? '/dashboard' : '/dashboard/login');
+      setError('');
+      if (await login(result.dashboard_token) === 'ok') return router.push('/dashboard');
+      setError(t('signInFailed'));
+      setLoading(false);
     };
     return (
       <AuthShell title={t('successTitle')} intro={t('successDesc')}>
         <Credential label={t('dashTokenLabel')} value={result.dashboard_token} help={t('dashTokenHelp')} />
+        <AddPasskey token={result.dashboard_token} />
         <details>
           <summary>{t('developerCredentials')}</summary>
           <div className="stack" style={{ paddingTop: 8 }}>
@@ -70,6 +75,7 @@ export default function RegisterPage() {
             <Credential label={t('webhookSecretLabel')} value={result.webhook_secret} help={t('webhookSecretHelp')} />
           </div>
         </details>
+        <FormError>{error}</FormError>
         <button type="button" className="btn-primary" disabled={loading} onClick={enter}>{t('goToDashboard')}</button>
       </AuthShell>
     );
@@ -78,12 +84,18 @@ export default function RegisterPage() {
   return (
     <AuthShell title={t('title')} intro={t('intro')}>
       <form onSubmit={handleSubmit} className="stack">
-        <label className="field">
-          {t('ufvkLabel')}
-          <textarea value={ufvk} onChange={e => setUfvk(e.target.value.trim())} placeholder="uview1... / uivk1..." className="input mono" rows={3} spellCheck={false} autoComplete="off" required />
-          <span>{t('ufvkHelp')}</span>
-        </label>
         <div className="note"><strong>{t('securityTitle')}</strong>{t('securityDesc')}</div>
+        <div>
+          <label className="field">
+            {t('ufvkLabel')}
+            <textarea value={ufvk} onChange={e => setUfvk(e.target.value.trim())} placeholder="uview1... / uivk1..." className="input mono" dir="ltr" rows={3} spellCheck={false} autoComplete="off" required />
+            <span>{t('ufvkHelp')}</span>
+          </label>
+          <details>
+            <summary>{t('ufvkWhere')}</summary>
+            <p className="muted">{t('ufvkWhereHelp')}</p>
+          </details>
+        </div>
         <label className="field">
           {t('nameLabel')} ({t('nameOptional')})
           <input type="text" value={name} onChange={e => setName(e.target.value)} className="input" />
@@ -98,6 +110,36 @@ export default function RegisterPage() {
       </form>
       <p className="muted">{t('hasAccount')} <Link href="/dashboard/login" className="link">{t('signIn')}</Link></p>
     </AuthShell>
+  );
+}
+
+/** Optional: a passkey now saves pasting the token at the next sign-in. */
+function AddPasskey({ token }: { token: string }) {
+  const t = useTranslations('auth.register');
+  const { login } = useAuth();
+  const [state, setState] = useState<'idle' | 'working' | 'added' | 'failed'>('idle');
+
+  if (!supportsWebAuthn()) return null;
+  const add = async () => {
+    setState('working');
+    try {
+      if (await login(token) !== 'ok') throw new Error('Sign-in failed');
+      await api.passkeyReauth({ token });
+      await createPasskey();
+      setState('added');
+    } catch {
+      setState('failed');
+    }
+  };
+
+  return (
+    <div className="passkey-offer">
+      <div className="grow">
+        <strong>{t('passkeyTitle')}</strong>
+        <p className="muted" role="status">{t(state === 'added' ? 'passkeyAdded' : state === 'failed' ? 'passkeyFailed' : 'passkeyHelp')}</p>
+      </div>
+      {state !== 'added' && <button type="button" className="btn" disabled={state === 'working'} onClick={add}>{t(state === 'working' ? 'passkeyWaiting' : 'passkeyAdd')}</button>}
+    </div>
   );
 }
 

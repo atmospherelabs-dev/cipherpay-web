@@ -3,10 +3,11 @@
   "campaigns": "الحملات",
   "faq": "الأسئلة الشائعة",
   "brand": "العلامة",
-  "zecmap": "ZECMAP",
+  "zecmap": "ZecMap",
   "privacy": "الخصوصية",
   "terms": "الشروط",
   "signIn": "تسجيل الدخول",
-  "getStarted": "ابدأ الآن",
-  "dashboard": "لوحة التحكم"
+  "getStarted": "إنشاء حساب",
+  "dashboard": "لوحة التحكم",
+  "menu": "القائمة"
 }

@@ -9,5 +9,8 @@
   "maxAmount": "Maximum donation is {amount}",
   "received": "received",
   "currentValue": "current value",
-  "poweredBy": "Private donations powered by CipherPay + Zcash"
+  "poweredBy": "Private donations powered by CipherPay + Zcash",
+  "closedTitle": "This campaign is closed",
+  "closedText": "It no longer accepts donations.",
+  "closedLink": "See open campaigns"
 }

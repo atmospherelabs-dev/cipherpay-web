@@ -818,6 +818,11 @@
     "loadFailed": "No se pudieron cargar los enlaces",
     "createFailed": "No se pudo crear el enlace",
     "updateFailed": "No se pudo guardar el enlace",
-    "deleteFailed": "No se pudo eliminar el enlace"
+    "deleteFailed": "No se pudo eliminar el enlace",
+    "close": "Cerrar campaña",
+    "reopen": "Reabrir",
+    "confirmClose": "¿Cerrar esta campaña? Nadie podrá iniciar una donación nueva y saldrá de la lista pública. Puedes reabrirla cuando quieras.",
+    "closed": "Campaña cerrada",
+    "reopened": "Campaña reabierta"
   }
 }

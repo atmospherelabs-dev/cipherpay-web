@@ -15,7 +15,7 @@ export function SmartCTA({ children, className, style }: {
 
   return (
     <Link href={href} className={className} style={style}>
-      {isLoggedIn ? t('ctaDashboard') : children}
+      {isLoggedIn ? t('goToDashboard') : children}
     </Link>
   );
 }

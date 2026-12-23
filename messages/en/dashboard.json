@@ -818,6 +818,11 @@
     "loadFailed": "Could not load links",
     "createFailed": "Could not create the link",
     "updateFailed": "Could not save the link",
-    "deleteFailed": "Could not delete the link"
+    "deleteFailed": "Could not delete the link",
+    "close": "Close campaign",
+    "reopen": "Reopen",
+    "confirmClose": "Close this campaign? Nobody can start a new donation and it leaves the public list. You can reopen it at any time.",
+    "closed": "Campaign closed",
+    "reopened": "Campaign reopened"
   }
 }

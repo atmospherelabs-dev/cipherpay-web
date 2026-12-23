@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { getTranslations } from 'next-intl/server';
 import { serverApiFetch } from '@/lib/server-api';
 import type { Metadata } from 'next';
 import DonateClient from './DonateClient';
@@ -13,13 +14,16 @@ interface PageProps {
   params: Promise<{ slug: string; locale: string }>;
 }
 
-const fetchInfo = cache(async function fetchInfo(slug: string, retries = 2): Promise<DonationLinkInfo | null> {
+/** 'closed' when the merchant turned the campaign off, null when the API did not answer. */
+const fetchInfo = cache(async function fetchInfo(slug: string, retries = 2): Promise<DonationLinkInfo | 'closed' | 'missing' | null> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await serverApiFetch(`/api/payment-links/${encodeURIComponent(slug)}/info`, {
         cache: 'no-store',
         signal: AbortSignal.timeout(8000),
       });
+      if (res.status === 410) return 'closed';
+      if (res.status === 404) return 'missing';
       if (!res.ok) {
         if (attempt < retries && (res.status >= 500 || res.status === 429)) continue;
         return null;
@@ -40,7 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, locale } = await params;
   const info = await fetchInfo(slug);
 
-  if (!info || info.mode !== 'donation') {
+  if (!info || typeof info === 'string' || info.mode !== 'donation') {
     return { title: 'Donate — CipherPay', description: 'Make a private donation with Zcash' };
   }
 
@@ -100,8 +104,11 @@ export default async function DonatePage({ params }: PageProps) {
     return <ErrorView status={503} message="The campaign page is temporarily unavailable. Please refresh to try again." />;
   }
 
-  if ((info as unknown as { error?: string }).error) {
-    return <ErrorView status={404} message={(info as unknown as { error: string }).error} />;
+  if (info === 'missing') return <ErrorView status={404} message="This campaign does not exist." />;
+
+  if (info === 'closed') {
+    const t = await getTranslations({ locale, namespace: 'donate' });
+    return <ErrorView title={t('closedTitle')} message={t('closedText')} link={{ href: `/${locale}/campaigns`, label: t('closedLink') }} />;
   }
 
   if (info.mode !== 'donation') {
@@ -114,12 +121,11 @@ export default async function DonatePage({ params }: PageProps) {
   return <DonateClient info={info} slug={slug} locale={locale} zecRate={zecRate} />;
 }
 
-function ErrorView({ status, message }: { status: number; message: string }) {
-  const title =
-    status === 404 ? 'Not found' :
-    status === 410 ? 'No longer active' :
+function ErrorView({ status, title: customTitle, message, link }: { status?: number; title?: string; message: string; link?: { href: string; label: string } }) {
+  const title = customTitle ??
+    (status === 404 ? 'Not found' :
     status === 503 ? 'Temporarily unavailable' :
-    'Error';
+    'Error');
 
   const showRefresh = status === 503 || status === 500;
 
@@ -134,15 +140,16 @@ function ErrorView({ status, message }: { status: number; message: string }) {
       fontFamily: 'var(--font-mono, monospace)',
     }}>
       <div style={{ textAlign: 'center', maxWidth: 400, padding: '0 20px' }}>
-        <div style={{ fontSize: 48, fontWeight: 700, opacity: 0.3, marginBottom: 12 }}>
+        {status && <div style={{ fontSize: 48, fontWeight: 700, opacity: 0.3, marginBottom: 12 }}>
           {status}
-        </div>
+        </div>}
         <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
           {title}
         </h1>
         <p style={{ fontSize: 14, opacity: 0.6, lineHeight: 1.5 }}>
           {message}
         </p>
+        {link && <a href={link.href} className="btn" style={{ marginTop: 20 }}>{link.label}</a>}
         {showRefresh && (
           <a
             href=""

@@ -1,4 +1,4 @@
-import { SectionTitle, Paragraph, CodeBlock, Callout, SectionDivider } from '../components/DocComponents';
+import { Strong, SectionTitle, Paragraph, CodeBlock, Callout, SectionDivider } from '../components/DocComponents';
 
 export default function DonationsSection() {
   return (
@@ -92,6 +92,7 @@ export default function DonationsSection() {
       </Paragraph>
       <Paragraph>
         The campaign stays active after the goal is reached. Donors can still contribute.
+        To stop, choose <Strong>Close campaign</Strong> in your dashboard under Sell, Links, Donation links. The donation page then says the campaign is closed, and it leaves the public list. You can reopen it at any time.
         The progress bar caps at 100%, but the raised amount displays the true total.
       </Paragraph>
       <Paragraph>

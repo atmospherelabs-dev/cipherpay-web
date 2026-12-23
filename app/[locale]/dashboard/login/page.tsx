@@ -31,13 +31,9 @@ export default function LoginPage() {
   const handlePasskeyLogin = async () => {
     setPasskeyLoading(true);
     setError('');
-    const ok = await loginWithPasskey();
-    if (ok) {
-      router.push('/dashboard');
-    } else {
-      setError(t('passkeyFailed'));
-      setShowTokenForm(true);
-    }
+    const result = await loginWithPasskey();
+    if (result === 'ok') router.push('/dashboard');
+    else setError(t(result === 'failed' ? 'passkeyFailed' : 'unavailable'));
     setPasskeyLoading(false);
   };
 
@@ -51,12 +47,9 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
-    const ok = await login(token);
-    if (ok) {
-      router.push('/dashboard');
-    } else {
-      setError(t('invalidToken'));
-    }
+    const result = await login(token);
+    if (result === 'ok') router.push('/dashboard');
+    else setError(t(result === 'failed' ? 'invalidToken' : 'unavailable'));
     setLoading(false);
   };
 
@@ -67,7 +60,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="stack">
           <label className="field">
             {t('tokenLabel')}
-            <input type="password" autoComplete="current-password" value={token} onChange={e => setToken(e.target.value)} placeholder="cpay_dash_..." className="input mono" autoFocus />
+            <input type="password" autoComplete="current-password" value={token} onChange={e => setToken(e.target.value.trim())} placeholder="cpay_dash_..." className="input mono" autoFocus />
           </label>
           <FormError>{error}</FormError>
           <button type="submit" disabled={loading || !token} className="btn-primary">{loading ? t('submitting') : t('submit')}</button>
@@ -77,7 +70,7 @@ export default function LoginPage() {
         <div className="stack-s">
           <FormError>{error}</FormError>
           <button type="button" onClick={handlePasskeyLogin} disabled={passkeyLoading} className="btn-primary">{passkeyLoading ? t('passkeyLoading') : t('passkeyButton')}</button>
-          <button type="button" onClick={() => setShowTokenForm(true)} className="btn">{t('useToken')}</button>
+          <button type="button" onClick={() => { setShowTokenForm(true); setError(''); }} className="btn">{t('useToken')}</button>
         </div>
       )}
       <div className="row-between">

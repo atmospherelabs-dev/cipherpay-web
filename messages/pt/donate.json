@@ -9,5 +9,8 @@
   "maxAmount": "A doação máxima é {amount}",
   "received": "recebidos",
   "currentValue": "valor atual",
-  "poweredBy": "Doações privadas com CipherPay + Zcash"
+  "poweredBy": "Doações privadas com CipherPay + Zcash",
+  "closedTitle": "Esta campanha está encerrada",
+  "closedText": "Ela não aceita mais doações.",
+  "closedLink": "Ver campanhas abertas"
 }
