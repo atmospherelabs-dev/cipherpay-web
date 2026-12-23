@@ -1,65 +1,95 @@
 {
   "customSale": "Venta personalizada",
   "pin": {
-    "enterPin": "Ingrese PIN del POS",
+    "enterPin": "Ingrese el PIN del POS",
     "wrong": "PIN incorrecto. Intente de nuevo.",
     "locked": "Demasiados intentos. Bloqueado por 30 segundos.",
     "notConfigured": "PIN del POS no configurado.",
     "openSettings": "Configurar en el Panel",
-    "networkError": "Error de conexión. Intente de nuevo."
+    "networkError": "Error de conexión. Intente de nuevo.",
+    "delete": "Borrar"
   },
   "catalog": {
-    "lock": "BLOQUEAR",
+    "lock": "Bloquear",
     "all": "Todo",
     "favorites": "Favoritos",
     "noProducts": "Sin productos. Agregue productos en el panel.",
-    "currentSale": "VENTA ACTUAL",
+    "currentSale": "Venta actual",
     "emptyCart": "Toque un producto para agregarlo",
-    "addItems": "AGREGAR PRODUCTOS",
-    "charge": "COBRAR {amount}",
+    "addItems": "Agregue productos para cobrar",
+    "charge": "Cobrar {amount}",
     "customAmount": "Monto personalizado",
-    "clearCart": "Vaciar carrito",
+    "clearCart": "Vaciar",
     "favorite": "Agregar a favoritos",
-    "unfavorite": "Quitar de favoritos"
+    "unfavorite": "Quitar de favoritos",
+    "items": "{count, plural, =0 {Sin productos} one {# producto} other {# productos}}",
+    "less": "Uno menos: {name}",
+    "more": "Uno más: {name}",
+    "loading": "Cargando productos…",
+    "loadFailed": "No se pudieron cargar los productos.",
+    "retry": "Reintentar",
+    "otherCurrency": "{name} no tiene precio en {currency}. Cada venta usa una sola moneda, así que cóbrelo por separado.",
+    "saleWaiting": "Por confirmar",
+    "saleConfirmed": "Confirmado"
   },
   "handoff": {
     "title": "Entregue el dispositivo al cliente",
-    "subtitle": "El cliente elegirá su propina",
-    "ready": "LISTO",
+    "subtitle": "Elige la propina y luego paga",
+    "ready": "Continuar ahora",
     "cancel": "Cancelar"
   },
   "tip": {
     "addTip": "¿Agregar propina?",
     "subtotal": "Subtotal",
-    "custom": "Otro",
+    "custom": "Otro monto",
     "noTip": "Sin propina",
     "total": "Total",
-    "continue": "CONTINUAR",
-    "creating": "CREANDO...",
-    "cancel": "Cancelar"
+    "continue": "Continuar",
+    "creating": "Creando el pago…",
+    "cancel": "Cancelar",
+    "customLabel": "Propina ({symbol})",
+    "tip": "Propina",
+    "failed": "No se pudo crear el pago. Revise la conexión e intente de nuevo."
   },
   "keypad": {
     "title": "Monto personalizado",
     "notePlaceholder": "Nota (opcional)",
-    "charge": "COBRAR {amount}"
+    "charge": "Cobrar {amount}",
+    "add": "Agregar {amount} a la venta",
+    "currency": "Moneda",
+    "back": "Volver",
+    "delete": "Borrar"
   },
   "qr": {
-    "waitingPayment": "ESPERANDO PAGO",
-    "detected": "PAGO DETECTADO",
-    "confirmed": "CONFIRMADO",
-    "expired": "EXPIRADO",
+    "detected": "Pago detectado",
+    "expired": "Este código venció",
     "includesTip": "Incluye {amount} de propina",
-    "cancel": "CANCELAR"
+    "cancel": "Cancelar pago",
+    "detectedHint": "Esperando la confirmación de la red. Suele tardar uno o dos minutos.",
+    "expiredHint": "No se vio ningún pago. Cree un código nuevo con el precio actual de ZEC.",
+    "expiredPartial": "Se recibió una parte del monto. Revise este pago en su panel.",
+    "partial": "Llegó una parte del monto. Faltan {amount}.",
+    "newCode": "Código nuevo",
+    "back": "Volver a la venta",
+    "failed": "No se pudo crear el pago. Revise la conexión e intente de nuevo.",
+    "stepWaiting": "Escanear y pagar",
+    "stepDetected": "Detectado",
+    "stepConfirmed": "Confirmado",
+    "stepConfirmedHint": "Ya puede entregar el producto",
+    "nextSale": "Iniciar la siguiente venta",
+    "nextSaleHint": "Este pago queda en la caja hasta que se confirme."
   },
   "receipt": {
-    "paymentReceived": "PAGO RECIBIDO",
+    "paymentReceived": "Pago confirmado",
     "subtotal": "Subtotal",
     "tip": "Propina",
     "total": "Total",
     "invoice": "Factura",
     "print": "Imprimir",
-    "newSale": "NUEVA VENTA",
-    "autoReturn": "Nueva venta en {seconds}s"
+    "newSale": "Nueva venta",
+    "autoReturn": "Nueva venta en {seconds}s",
+    "handOver": "Ya puede entregar el producto.",
+    "time": "Hora"
   },
   "settings": {
     "title": "PIN del POS",

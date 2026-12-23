@@ -1,110 +1,65 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { currencySymbol } from '@/lib/currency';
-import type { CreateInvoiceResponse } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { cents, money } from './money';
+import type { Sale } from './page';
 
 interface ReceiptScreenProps {
-  invoice: CreateInvoiceResponse;
-  tipAmount: number;
+  sale: Sale;
   merchantName: string;
   onNewSale: () => void;
 }
 
-const AUTO_RETURN_MS = 10_000;
+const AUTO_RETURN_S = 10;
 
-export function ReceiptScreen({ invoice, tipAmount, merchantName, onNewSale }: ReceiptScreenProps) {
+export function ReceiptScreen({ sale: { invoice, tip }, merchantName, onNewSale }: ReceiptScreenProps) {
   const t = useTranslations('pos.receipt');
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [countdown, setCountdown] = useState(AUTO_RETURN_MS / 1000);
+  const locale = useLocale();
+  const [left, setLeft] = useState(AUTO_RETURN_S);
+  const [time] = useState(() => new Date().toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }));
 
   useEffect(() => {
-    timerRef.current = setTimeout(onNewSale, AUTO_RETURN_MS);
-    const interval = setInterval(() => {
-      setCountdown(prev => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      clearInterval(interval);
-    };
-  }, [onNewSale]);
-
-  const handleInteraction = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(onNewSale, AUTO_RETURN_MS);
-    setCountdown(AUTO_RETURN_MS / 1000);
-  };
-
-  const handlePrint = () => {
-    handleInteraction();
-    window.print();
-  };
-
-  const sym = currencySymbol(invoice.currency);
-  const subtotal = invoice.amount - tipAmount;
-  const now = new Date().toLocaleString();
+    if (left <= 0) {
+      onNewSale();
+      return;
+    }
+    const timer = setTimeout(() => setLeft(s => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [left, onNewSale]);
 
   return (
-    <div className="pos-receipt-screen" onClick={handleInteraction}>
-      <div className="pos-receipt-container">
-        {/* Animated checkmark */}
-        <div className="pos-receipt-check">
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" className="pos-check-animate" />
-          </svg>
+    <div className="pos-center" onPointerDown={() => setLeft(AUTO_RETURN_S)}>
+      <div className="pos-panel pos-panel-text">
+        <span className="tick">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+        </span>
+        <div role="status">
+          <h1>{t('paymentReceived')}</h1>
+          <p className="muted">{t('handOver')}</p>
         </div>
 
-        <div className="pos-receipt-confirmed">{t('paymentReceived')}</div>
-
-        {/* Print-optimized receipt */}
-        <div className="pos-receipt-card" id="pos-receipt-print">
-          <div className="pos-receipt-merchant">{merchantName || 'CipherPay'}</div>
-          <div className="pos-receipt-divider" />
-
-          <div className="pos-receipt-row">
-            <span>{t('subtotal')}</span>
-            <span>{sym}{subtotal.toFixed(2)}</span>
-          </div>
-          {tipAmount > 0 && (
-            <div className="pos-receipt-row">
-              <span>{t('tip')}</span>
-              <span>{sym}{tipAmount.toFixed(2)}</span>
-            </div>
-          )}
-          <div className="pos-receipt-divider" />
-          <div className="pos-receipt-row pos-receipt-total">
-            <span>{t('total')}</span>
-            <span>{sym}{invoice.amount.toFixed(2)} {invoice.currency}</span>
-          </div>
-          <div className="pos-receipt-row pos-receipt-zec">
-            <span>ZEC</span>
-            <span>{invoice.price_zec.toFixed(6)}</span>
-          </div>
-
-          <div className="pos-receipt-divider" />
-          <div className="pos-receipt-meta">
-            <div>{t('invoice')}: {invoice.memo_code}</div>
-            <div>{now}</div>
-          </div>
-          <div className="pos-receipt-footer">Powered by CipherPay</div>
+        <div className="pos-receipt" id="pos-receipt-print">
+          <strong>{merchantName || 'CipherPay'}</strong>
+          <dl className="pos-sums">
+            {tip > 0 && (
+              <>
+                <div><dt>{t('subtotal')}</dt><dd>{money(cents(invoice.amount - tip), invoice.currency)}</dd></div>
+                <div><dt>{t('tip')}</dt><dd>{money(tip, invoice.currency)}</dd></div>
+              </>
+            )}
+            <div className="pos-total"><dt>{t('total')}</dt><dd>{money(invoice.amount, invoice.currency)}</dd></div>
+            <div><dt>ZEC</dt><dd className="mono">{invoice.price_zec.toFixed(8)}</dd></div>
+            <div><dt>{t('invoice')}</dt><dd className="mono">{invoice.memo_code}</dd></div>
+            <div><dt>{t('time')}</dt><dd>{time}</dd></div>
+          </dl>
         </div>
 
-        <div className="pos-receipt-actions">
-          <button className="pos-print-btn" onClick={handlePrint}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="6 9 6 2 18 2 18 9" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
-            {t('print')}
-          </button>
-          <button className="pos-newsale-btn" onClick={onNewSale}>
-            {t('newSale')}
-          </button>
+        <div className="pos-actions">
+          <button className="btn pos-big" onClick={() => window.print()}>{t('print')}</button>
+          <button className="btn-primary pos-big" onClick={onNewSale}>{t('newSale')}</button>
         </div>
-
-        <div className="pos-receipt-auto">{t('autoReturn', { seconds: countdown })}</div>
+        <p className="muted">{t('autoReturn', { seconds: left })}</p>
       </div>
     </div>
   );
