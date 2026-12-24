@@ -30,9 +30,11 @@ export function validateWebhookUrl(url: string): string | null {
 
 export function validateZcashAddress(addr: string): string | null {
   if (addr.length > 500) return 'Address is too long';
-  const prefixes = ['u1', 'utest1', 'zs1', 'ztestsapling', 't1', 't3'];
+  if (/^(zs1|ztestsapling)/i.test(addr))
+    return 'Sapling (zs) addresses can no longer receive ZEC. Use a u1 or t1 address.';
+  const prefixes = ['u1', 'utest1', 't1', 't3'];
   if (!prefixes.some((p) => addr.startsWith(p)))
-    return 'Must be a valid Zcash address (u1, utest1, zs1, t1, or t3)';
+    return 'Must be a valid Zcash address (u1, utest1, t1, or t3)';
   return null;
 }
 
