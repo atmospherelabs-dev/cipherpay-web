@@ -170,18 +170,17 @@ Production infrastructure should rate-limit that endpoint. TRON RPC origins are
 explicitly allowed by CSP; custom TronLink nodes use manual payment.
 
 Validation commands: `npm run typecheck`, `npm run build`, and
-`node --test tests/crosschain.test.cjs`. Local mocked browser checks cover manual
+`npm test`. Local mocked browser checks cover manual
 quotes, EVM chain switching and exact transfer encoding, Phantom connection and
 SPL transaction construction, rejection, broadcast lock and reload recovery. Real extension/network transfers still need qualification.
 The SPL instruction encoder was compared byte-for-byte with the upstream SPL SDK
 before removing that SDK's vulnerable native bigint dependency.
 
-Dependency audit: no high/critical findings. The remaining moderate advisory is
-`stream-json` (GHSA-528h-pc64-c93x) through `jayson`/`@solana/web3.js`; it concerns
-Jayson's server streaming parser. Checkout dynamically loads web3's browser client,
-which uses `JSON.parse` and does not import that server parser. No Solana SDK runs
-in the RPC route. Track an upstream fix; the `uuid` override retains its compatible
-CJS API while fixing the separate bounds-check advisory.
+Dependency audit: no known findings. `@solana/web3.js` 1.x asks for `jayson` 4,
+which pulls in vulnerable `stream-json` and `uuid` versions through its server
+code. The `jayson` override in `package.json` selects 5.x, which needs neither.
+Checkout only loads Jayson's browser client; `tests/solana-rpc.test.cjs` covers it.
+Drop the override once web3.js itself depends on a fixed `jayson`.
 
 ## Private staging deployment
 
