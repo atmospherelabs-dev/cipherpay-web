@@ -28,6 +28,8 @@ export function serverApiFetch(endpoint: string, init: RequestInit = {}) {
 // Omitted when the backend is only reachable through a private or keyed proxy.
 export function publicPaymentRequestUrl(invoiceId: string): string | null {
   if (process.env.STAGING_MODE === 'true') return null;
+  // Checkout pages also open by memo code, which the endpoint refuses.
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(invoiceId)) return null;
   const base = process.env.NEXT_PUBLIC_API_URL || 'https://api.cipherpay.app';
   let url: URL;
   try {
