@@ -77,14 +77,16 @@ test('payment request link is public, encoded and omitted behind the keyed stagi
   const saved = { ...process.env };
   try {
     delete process.env.STAGING_MODE; delete process.env.NEXT_PUBLIC_API_URL;
-    assert.equal(load().publicPaymentRequestUrl('a/b'), 'https://api.cipherpay.app/api/invoices/a%2Fb/payment-request');
+    assert.equal(load().publicPaymentRequestUrl('0f8fad5b-d9cb-469f-a165-70867728950e'), 'https://api.cipherpay.app/api/invoices/0f8fad5b-d9cb-469f-a165-70867728950e/payment-request');
+    assert.equal(load().publicPaymentRequestUrl('CP-AB12CD34'), null);
+    assert.equal(load().publicPaymentRequestUrl('a/b'), null);
     process.env.NEXT_PUBLIC_API_URL = 'https://api.testnet.cipherpay.app/';
-    assert.equal(load().publicPaymentRequestUrl('i'), 'https://api.testnet.cipherpay.app/api/invoices/i/payment-request');
+    assert.equal(load().publicPaymentRequestUrl('0f8fad5b-d9cb-469f-a165-70867728950e'), 'https://api.testnet.cipherpay.app/api/invoices/0f8fad5b-d9cb-469f-a165-70867728950e/payment-request');
     process.env.NEXT_PUBLIC_API_URL = '/api/staging';
-    assert.equal(load().publicPaymentRequestUrl('i'), null);
+    assert.equal(load().publicPaymentRequestUrl('0f8fad5b-d9cb-469f-a165-70867728950e'), null);
     process.env.NEXT_PUBLIC_API_URL = 'https://api.cipherpay.app';
     process.env.STAGING_MODE = 'true';
-    assert.equal(load().publicPaymentRequestUrl('i'), null);
+    assert.equal(load().publicPaymentRequestUrl('0f8fad5b-d9cb-469f-a165-70867728950e'), null);
   } finally {
     process.env = saved;
   }
