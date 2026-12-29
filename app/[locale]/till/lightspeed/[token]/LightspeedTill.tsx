@@ -64,12 +64,12 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
 
   /**
    * An earlier payment of the sale that may still count or hold money: one for another amount,
-   * or the one being replaced. An unpaid one is closed on the way, so only one code can be paid.
+   * or, when a code is replaced, any that money arrived for too late. An unpaid one is closed on the way, so only one code can be paid.
    */
-  const unfinished = useCallback(async (saleId: string, replacing?: string) => {
+  const unfinished = useCallback(async (saleId: string, replace: boolean) => {
     for (const made of await api.forSale(saleId)) {
       const id = made.invoice_id;
-      if (seen.current.has(id) || (made.amount === amount && id !== replacing)) continue;
+      if (seen.current.has(id) || (made.amount === amount && !(replace && made.status === 'expired'))) continue;
       const last = made.amount !== amount && made.status === 'pending' ? await api.cancel(id) : made;
       const over = last.status === 'refunded' || (last.status === 'expired' && !arrived(last))
         || (last.status === 'confirmed' && wasGiven(id));
@@ -78,7 +78,7 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     return null;
   }, [api, amount]);
 
-  const open = useCallback(async (from: number, replacing?: string) => {
+  const open = useCallback(async (from: number, replace = false) => {
     if (!origin || amount === null || amount <= 0) return;
     setBusy(true);
     setProblem(null);
@@ -94,20 +94,24 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
         }
         sale.current ??= { amount, reference: id, key: id };
       }
-      const { key } = sale.current;
-      const earlier = await inTurn(() => unfinished(key, replacing));
+      const wanted = sale.current;
+      // In one turn, so that nothing is learned about the old code between looking and replacing it.
+      const { earlier, opened } = await inTurn(async () => {
+        const earlier = await unfinished(wanted.key, replace);
+        return { earlier, opened: earlier ? null : await openInvoice(api, wanted, from) };
+      });
       if (earlier) {
-        if (earlier.invoice_id === replacing) {
+        if (earlier.amount === amount) {
           show(earlier);
         } else {
           setOther(earlier);
           setProblem('otherAmount');
         }
+      }
+      if (!opened) {
         setBusy(false);
         return;
       }
-      const wanted = sale.current;
-      const opened = await inTurn(() => openInvoice(api, wanted, from));
       attempt.current = opened.attempt;
       setEarlier(!opened.isNew && opened.invoice.status === 'confirmed');
       show(opened.invoice);
@@ -201,7 +205,7 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
       const told = invoice.status === 'expired' && arrived(invoice) > 0;
       if (told) seen.current.add(invoice.invoice_id);
       const last = told ? invoice : await inTurn(() => api.cancel(invoice.invoice_id));
-      if (last.status === 'expired' && (told || !arrived(last))) return void await open(attempt.current + 1, invoice.invoice_id);
+      if (last.status === 'expired' && (told || !arrived(last))) return void await open(attempt.current + 1, true);
       show(last);
     } catch {
       setCancelFailed(true);

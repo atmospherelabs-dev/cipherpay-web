@@ -49,7 +49,7 @@ function saleName(cart: CartItem[]) {
 
 const arrived = (inv: Invoice) => (inv.received_zatoshis ?? 0) + (inv.late_zatoshis ?? 0);
 
-type OnStatus = (id: string, status: string, received: number, polled?: boolean) => void;
+type OnStatus = (id: string, status: string, received: number) => void;
 
 /**
  * Follows one payment, also while staff ring up the next sale. It asks as well as listens: the
@@ -59,7 +59,7 @@ function SaleWatcher({ id, onStatus }: { id: string; onStatus: OnStatus }) {
   useEffect(() => {
     const es = new EventSource(`${API_URL}/api/invoices/${id}/stream`, { withCredentials: true });
     const poll = setInterval(() => {
-      api.getInvoice(id).then(inv => onStatus(id, inv.status, arrived(inv), true)).catch(() => {});
+      api.getInvoice(id).then(inv => onStatus(id, inv.status, arrived(inv))).catch(() => {});
     }, 10_000);
     es.addEventListener('status', (event) => {
       try {
@@ -76,12 +76,11 @@ function SaleWatcher({ id, onStatus }: { id: string; onStatus: OnStatus }) {
 
 const ORDER = ['pending', 'underpaid', 'detected', 'expired', 'confirmed', 'refunded'];
 
-/** An answer to a question may be older than what the stream has said since. */
-function withStatus(sale: Sale, status: string, received: number, polled: boolean): Sale {
+/** The stream and the answers to questions can overtake each other. A payment only moves forward. */
+function withStatus(sale: Sale, status: string, received: number): Sale {
   const step = ORDER.indexOf(status) - ORDER.indexOf(sale.status);
-  if (step < 0 && (polled || sale.status === 'confirmed')) return sale;
-  const keepMost = step === 0 && (polled || status === 'expired');
-  return { ...sale, status, receivedZatoshis: keepMost ? Math.max(received, sale.receivedZatoshis) : received };
+  if (step < 0) return sale;
+  return { ...sale, status, receivedZatoshis: step ? received : Math.max(received, sale.receivedZatoshis) };
 }
 
 export default function POSPage() {
@@ -133,8 +132,8 @@ export default function POSPage() {
     setScreen('catalog');
   };
 
-  const handleStatus = useCallback<OnStatus>((id, status, received, polled = false) => {
-    updateSales(prev => prev.map(s => s.invoice.invoice_id === id ? withStatus(s, status, received, polled) : s));
+  const handleStatus = useCallback<OnStatus>((id, status, received) => {
+    updateSales(prev => prev.map(s => s.invoice.invoice_id === id ? withStatus(s, status, received) : s));
   }, [updateSales]);
 
   /** Resolves to false when the payment request could not be made, so the screen can say so. */
@@ -145,10 +144,14 @@ export default function POSPage() {
         amount: cents(items.reduce((sum, i) => sum + i.price * i.qty, 0) + tip),
         currency: items[0].currency,
       });
+      if (latest.current.some(s => s.invoice.invoice_id === replaces && s.receivedZatoshis > 0)) {
+        // Money arrived for the old code in the meantime. Staff see that first, not this code.
+        void api.cancelInvoice(invoice.invoice_id).catch(() => {});
+        return true;
+      }
       const secondsLeft = invoice.seconds_left ?? (new Date(invoice.expires_at).getTime() - Date.now()) / 1000;
       updateSales(prev => [
-        // Money may have arrived for the old code while the new one was made.
-        ...prev.filter(s => s.invoice.invoice_id !== replaces || s.receivedZatoshis > 0),
+        ...prev.filter(s => s.invoice.invoice_id !== replaces),
         { invoice, deadline: Date.now() + secondsLeft * 1000, cart: items, tip, status: 'pending', receivedZatoshis: 0 },
       ]);
       setActiveId(invoice.invoice_id);
@@ -192,7 +195,7 @@ export default function POSPage() {
         await api.cancelInvoice(id).catch(err => { if (!(err instanceof ApiError && err.status === 400)) throw err; });
       }
       const inv = await api.getInvoice(id);
-      handleStatus(id, inv.status, arrived(inv), true);
+      handleStatus(id, inv.status, arrived(inv));
       const sale = latest.current.find(s => s.invoice.invoice_id === id);
       return sale?.status === 'expired' && !sale.receivedZatoshis ? 'closed' : 'kept';
     } catch {

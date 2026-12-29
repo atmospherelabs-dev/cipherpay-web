@@ -34,7 +34,8 @@ export function tillApi(token: string) {
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init.headers },
     });
-    const body = await res.json().catch(() => ({}));
+    // An answer that broke off is not an invoice.
+    const body = await res.json().catch(e => { if (res.ok) throw e; return {}; });
     return { status: res.status, body };
   };
   const invoice = ({ status, body }: { status: number; body: TillInvoice & { error?: string } }) => {
