@@ -13,7 +13,8 @@ export interface TillInvoice {
   payment_address: string;
   memo_code: string;
   zcash_uri: string;
-  expires_at: string;
+  /** Until the code expires, by the server's clock. */
+  seconds_left: number;
 }
 
 export class TillError extends Error {

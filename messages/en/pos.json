@@ -67,7 +67,6 @@
     "cancel": "Cancel payment",
     "detectedHint": "Waiting for the network to confirm it. This usually takes a minute or two.",
     "expiredHint": "No payment was seen. Make a new code to use the current ZEC rate.",
-    "expiredPartial": "Part of the amount was received. Check this payment in your dashboard.",
     "partial": "Part of the amount arrived. {amount} left to pay.",
     "newCode": "New code",
     "back": "Back to the sale",
@@ -78,7 +77,8 @@
     "stepConfirmedHint": "Safe to hand over goods",
     "nextSale": "Start next sale",
     "nextSaleHint": "This payment stays on the register until it confirms.",
-    "cancelFailed": "Couldn't cancel the payment. Check the connection and try again."
+    "cancelFailed": "Couldn't cancel the payment. Check the connection and try again.",
+    "arrived": "{amount} arrived, but too late or not in full. It does not count for this sale. Settle it with the customer before you charge again."
   },
   "receipt": {
     "paymentReceived": "Payment confirmed",
@@ -129,6 +129,8 @@
     "leave": "Leave without finishing",
     "leaveHint": "The sale stays unpaid in Lightspeed. To pick this payment up again, open the same sale and choose Zcash.",
     "noSale": "Lightspeed did not say which sale this is, so no payment was started. Try again, or go back and choose Zcash once more.",
-    "arrived": "{amount} arrived, but too late or not in full. It does not count for this sale. Settle it with the customer before you charge again."
+    "arrived": "{amount} arrived, but too late or not in full. It does not count for this sale. Settle it with the customer before you charge again.",
+    "otherAmount": "An earlier payment of {amount} for this sale is not finished. Go back and choose Zcash with that amount to finish it, or take a new payment if you have settled it with the customer.",
+    "givenHint": "This payment was already sent to Lightspeed. If customers are splitting the bill, take a new payment. Use this one only if Lightspeed does not show it on the sale."
   }
 }

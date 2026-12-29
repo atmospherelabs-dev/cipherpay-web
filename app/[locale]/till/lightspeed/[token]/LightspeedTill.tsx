@@ -10,15 +10,16 @@ import { money } from '../../../pos/money';
 import '../../../dashboard/dashboard.css';
 import '../../../pos/pos.css';
 
-type Problem = 'link' | 'removed' | 'refund' | 'failed' | 'noSale';
+type Problem = 'link' | 'removed' | 'refund' | 'failed' | 'noSale' | 'otherAmount';
 
 const zec = (zatoshis: number) => (zatoshis / 1e8).toFixed(8);
 
-/** Payments this device already gave to Lightspeed. Frames may be denied storage, so this only guides staff. */
-const given = {
-  has: (id: string) => { try { return localStorage.getItem(`till-given:${id}`) !== null; } catch { return false; } },
-  add: (id: string) => { try { localStorage.setItem(`till-given:${id}`, '1'); } catch { /* not remembered */ } },
+/** What this device did with a sale's payments. Frames may be denied storage, so this only guides staff. */
+const memory = {
+  get: (key: string) => { try { return localStorage.getItem(`till-${key}`); } catch { return null; } },
+  set: (key: string, value: string) => { try { localStorage.setItem(`till-${key}`, value); } catch { /* not remembered */ } },
 };
+const wasGiven = (id: string) => memory.get(`given:${id}`) !== null;
 
 export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: { token: string; origin?: string; amount?: string }) {
   const t = useTranslations('pos.till');
@@ -36,27 +37,49 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
   const [busy, setBusy] = useState(false);
   const [cancelFailed, setCancelFailed] = useState(false);
   const [now, setNow] = useState(0);
-  /** The code was past its deadline the moment it was made, so this device's clock is wrong. */
-  const [clockWrong, setClockWrong] = useState(false);
+  /** When the code expires, by this device's clock. */
+  const [deadline, setDeadline] = useState(0);
+  /** What an earlier payment of this sale asked for, when that was another amount. */
+  const [otherAmount, setOtherAmount] = useState('');
   const sale = useRef<{ amount: number; reference: string; key: string } | null>(null);
   const attempt = useRef(0);
   /** Set once the sale is accepted or left. Nothing more is told to Lightspeed about it. */
   const over = useRef(false);
 
-  // Answers can arrive out of order. Only one asked for later than the one on screen may replace it.
-  const asked = useRef(0);
-  const shown = useRef(0);
-  const latest = useCallback(async (request: Promise<TillInvoice>) => {
-    const n = ++asked.current;
-    const next = await request;
-    if (n > shown.current) {
-      shown.current = n;
-      setInvoice(next);
-    }
-    return next;
+  // One request at a time, so that an old answer can never replace a newer one.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const inTurn = useCallback(<T,>(request: () => Promise<T>): Promise<T> => {
+    const result = queue.current.then(request);
+    queue.current = result.catch(() => {});
+    return result;
   }, []);
 
-  const open = useCallback(async (from: number) => {
+  const show = useCallback((next: TillInvoice) => {
+    setInvoice(next);
+    setDeadline(Date.now() + next.seconds_left * 1000);
+  }, []);
+
+  /**
+   * The sale's last payment, if it asked for another amount and may still count or hold
+   * money. An unpaid one is closed on the way, so that only one code can be paid.
+   */
+  const unfinished = useCallback(async (saleId: string) => {
+    const last = memory.get(`sale:${saleId}`);
+    if (!last) return null;
+    let earlier: TillInvoice;
+    try {
+      earlier = await api.get(last);
+      if (earlier.amount !== amount && earlier.status === 'pending') earlier = await api.cancel(last);
+    } catch (e) {
+      if (e instanceof TillError && e.status === 404) return null;
+      throw e;
+    }
+    const over = earlier.status === 'refunded' || (earlier.status === 'expired' && !arrived(earlier))
+      || (earlier.status === 'confirmed' && wasGiven(last));
+    return earlier.amount === amount || over ? null : earlier;
+  }, [api, amount]);
+
+  const open = useCallback(async (from: number, skipEarlier = false) => {
     if (!origin || amount === null || amount <= 0) return;
     setBusy(true);
     setProblem(null);
@@ -72,16 +95,25 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
         }
         sale.current ??= { amount, reference: id, key: id };
       }
-      const opened = await openInvoice(api, sale.current, from);
+      const { key } = sale.current;
+      const earlier = skipEarlier ? null : await inTurn(() => unfinished(key));
+      if (earlier) {
+        setOtherAmount(money(earlier.amount, earlier.currency));
+        setProblem('otherAmount');
+        setBusy(false);
+        return;
+      }
+      const wanted = sale.current;
+      const opened = await inTurn(() => openInvoice(api, wanted, from));
+      memory.set(`sale:${key}`, opened.invoice.invoice_id);
       attempt.current = opened.attempt;
       setEarlier(!opened.isNew && opened.invoice.status === 'confirmed');
-      setClockWrong(opened.isNew && Date.parse(opened.invoice.expires_at) <= Date.now());
-      await latest(Promise.resolve(opened.invoice));
+      show(opened.invoice);
     } catch (e) {
       setProblem(e instanceof TillError && e.status === 401 ? 'removed' : 'failed');
     }
     setBusy(false);
-  }, [api, amount, origin, latest]);
+  }, [api, amount, origin, inTurn, show, unfinished]);
 
   const started = useRef(false);
   useEffect(() => {
@@ -100,7 +132,11 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
   useEffect(() => {
     if (!id || settled) return;
     let live = true;
-    const refresh = () => latest(api.get(id)).catch(e => {
+    const refresh = () => inTurn(async () => {
+      if (!live) return;
+      const next = await api.get(id);
+      if (live) show(next);
+    }).catch(e => {
       if (live && e instanceof TillError && e.status === 401) setProblem('removed');
     });
     const events = new EventSource(`${API_URL}/api/invoices/${id}/stream`);
@@ -113,12 +149,12 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
       clearInterval(poll);
       clearInterval(clock);
     };
-  }, [api, id, settled, latest]);
+  }, [api, id, settled, inTurn, show]);
 
   const accept = useCallback((paid: TillInvoice) => {
     if (!origin || over.current) return;
     over.current = true;
-    given.add(paid.invoice_id);
+    memory.set(`given:${paid.invoice_id}`, '1');
     send(origin, {
       step: 'ACCEPT',
       transaction_id: paid.invoice_id,
@@ -143,9 +179,10 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     setBusy(true);
     setCancelFailed(false);
     try {
-      const next = await latest(api.cancel(invoice.invoice_id));
+      const next = await inTurn(() => api.cancel(invoice.invoice_id));
+      show(next);
       // Anything else means a payment got there first: stay and show it.
-      if (next.status === 'expired') leave();
+      if (next.status === 'expired' && !arrived(next)) leave();
     } catch {
       setCancelFailed(true);
     }
@@ -158,8 +195,11 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     setBusy(true);
     setCancelFailed(false);
     try {
-      const last = invoice.status === 'expired' ? invoice : await latest(api.cancel(invoice.invoice_id));
-      if (last.status === 'expired') return void await open(attempt.current + 1);
+      // Staff have seen that money arrived. Otherwise ask again: it may have, just now.
+      const seen = invoice.status === 'expired' && arrived(invoice) > 0;
+      const last = seen ? invoice : await inTurn(() => api.cancel(invoice.invoice_id));
+      if (last.status === 'expired' && (seen || !arrived(last))) return void await open(attempt.current + 1);
+      show(last);
     } catch {
       setCancelFailed(true);
     }
@@ -174,9 +214,10 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
   if (problem) {
     body = (
       <>
-        <p className="pos-notice" role="alert">{t(problem)}</p>
+        <p className="pos-notice" role="alert">{t(problem, { amount: `\u2066${otherAmount}\u2069` })}</p>
         {(problem === 'failed' || problem === 'noSale') && <button className="btn-primary pos-big" disabled={busy} onClick={() => void open(attempt.current)}>{t('retry')}</button>}
         {origin && <Back label={q('back')} />}
+        {problem === 'otherAmount' && <button className="btn pos-big" disabled={busy} onClick={() => void open(0, true)}>{t('newPayment')}</button>}
       </>
     );
   } else if (!invoice) {
@@ -185,7 +226,7 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     const { status } = invoice;
     const partial = arrived(invoice) > 0 && (status === 'underpaid' || status === 'expired');
     const due = zec(Math.max(0, invoice.price_zatoshis - (status === 'underpaid' ? invoice.received_zatoshis : 0)));
-    const left = now && !clockWrong ? Math.max(0, Math.floor((Date.parse(invoice.expires_at) - now) / 1000)) : null;
+    const left = now ? Math.max(0, Math.floor((deadline - now) / 1000)) : null;
     const expired = status === 'expired' || (left === 0 && status !== 'detected' && status !== 'confirmed');
     body = (
       <>
@@ -196,7 +237,7 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
         {status === 'confirmed' ? (
           <div className="pos-state" role="status">
             <h1>{t(earlier ? 'earlier' : 'paid')}</h1>
-            <p className="muted">{t(earlier ? 'earlierHint' : 'paidHint')}</p>
+            <p className="muted">{t(!earlier ? 'paidHint' : wasGiven(invoice.invoice_id) ? 'givenHint' : 'earlierHint')}</p>
           </div>
         ) : status === 'detected' ? (
           <div className="pos-state" role="status">
@@ -223,8 +264,8 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
         {status === 'confirmed' ? earlier && (
           <>
             {/* Already given to Lightspeed from this device: most likely a bill being split. */}
-            <button className={`${given.has(invoice.invoice_id) ? 'btn' : 'btn-primary'} pos-big`} disabled={busy} onClick={() => setEarlier(false)}>{t('useEarlier')}</button>
-            <button className={`${given.has(invoice.invoice_id) ? 'btn-primary' : 'btn'} pos-big`} disabled={busy} onClick={() => void open(attempt.current + 1)}>{t('newPayment')}</button>
+            <button className={`${wasGiven(invoice.invoice_id) ? 'btn' : 'btn-primary'} pos-big`} disabled={busy} onClick={() => setEarlier(false)}>{t('useEarlier')}</button>
+            <button className={`${wasGiven(invoice.invoice_id) ? 'btn-primary' : 'btn'} pos-big`} disabled={busy} onClick={() => void open(attempt.current + 1)}>{t('newPayment')}</button>
             <Back label={q('back')} />
           </>
         ) : status === 'detected' || partial || cancelFailed ? (

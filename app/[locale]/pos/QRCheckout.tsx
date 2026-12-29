@@ -34,8 +34,9 @@ export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckout
 
   const detected = status === 'detected';
   const partial = receivedZatoshis > 0 && !detected;
-  const expired = !detected && (status === 'expired' || left === 0);
-  const dueZatoshis = Math.round(invoice.price_zec * 1e8) - (partial ? receivedZatoshis : 0);
+  // A part payment gives the customer more time, which only the server knows.
+  const expired = !detected && (status === 'expired' || (left === 0 && !partial));
+  const dueZatoshis = Math.round(invoice.price_zec * 1e8) - (partial && !expired ? receivedZatoshis : 0);
   const dueZec = (dueZatoshis / 1e8).toFixed(8);
 
   const run = async (action: () => Promise<boolean>, error: 'failed' | 'cancelFailed') => {
@@ -59,7 +60,7 @@ export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckout
         {expired ? (
           <div className="pos-state" role="alert">
             <h1>{t('expired')}</h1>
-            <p className="muted">{partial ? t('expiredPartial') : t('expiredHint')}</p>
+            <p className="muted">{partial ? t('arrived', { amount: `\u2066${(receivedZatoshis / 1e8).toFixed(8)} ZEC\u2069` }) : t('expiredHint')}</p>
           </div>
         ) : detected ? (
           <div className="pos-state" role="status">
@@ -78,7 +79,7 @@ export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckout
 
         {!expired && (
           <ol className="steps" style={{ '--now': detected ? 'var(--cp-purple)' : 'var(--cp-yellow)' } as React.CSSProperties}>
-            <li data-state={detected ? 'done' : 'now'}>{t('stepWaiting')}{!detected && left !== null && <small className="mono">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</small>}</li>
+            <li data-state={detected ? 'done' : 'now'}>{t('stepWaiting')}{!detected && !partial && left !== null && <small className="mono">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</small>}</li>
             <li data-state={detected ? 'now' : undefined}>{t('stepDetected')}</li>
             <li>{t('stepConfirmed')}<small>{t('stepConfirmedHint')}</small></li>
           </ol>

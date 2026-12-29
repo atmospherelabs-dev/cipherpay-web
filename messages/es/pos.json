@@ -67,7 +67,6 @@
     "cancel": "Cancelar pago",
     "detectedHint": "Esperando la confirmación de la red. Suele tardar uno o dos minutos.",
     "expiredHint": "No se vio ningún pago. Cree un código nuevo con el precio actual de ZEC.",
-    "expiredPartial": "Se recibió una parte del monto. Revise este pago en su panel.",
     "partial": "Llegó una parte del monto. Faltan {amount}.",
     "newCode": "Código nuevo",
     "back": "Volver a la venta",
@@ -78,7 +77,8 @@
     "stepConfirmedHint": "Ya puede entregar el producto",
     "nextSale": "Iniciar la siguiente venta",
     "nextSaleHint": "Este pago queda en la caja hasta que se confirme.",
-    "cancelFailed": "No se pudo cancelar el pago. Comprueba la conexión e inténtalo de nuevo."
+    "cancelFailed": "No se pudo cancelar el pago. Comprueba la conexión e inténtalo de nuevo.",
+    "arrived": "Llegaron {amount}, pero tarde o sin completar el importe. No cuentan para esta venta. Acláralo con el cliente antes de volver a cobrar."
   },
   "receipt": {
     "paymentReceived": "Pago confirmado",
@@ -129,6 +129,8 @@
     "leave": "Salir sin finalizar",
     "leaveHint": "La venta queda sin pagar en Lightspeed. Para retomar este pago, abra la misma venta y elija Zcash.",
     "noSale": "Lightspeed no indicó qué venta es, así que no se inició ningún pago. Inténtalo de nuevo o vuelve y elige Zcash otra vez.",
-    "arrived": "Llegaron {amount}, pero tarde o sin completar el importe. No cuentan para esta venta. Acláralo con el cliente antes de volver a cobrar."
+    "arrived": "Llegaron {amount}, pero tarde o sin completar el importe. No cuentan para esta venta. Acláralo con el cliente antes de volver a cobrar.",
+    "otherAmount": "Un pago anterior de {amount} de esta venta no ha terminado. Vuelve y elige Zcash con ese importe para terminarlo, o cobra un pago nuevo si ya lo aclaraste con el cliente.",
+    "givenHint": "Este pago ya se envió a Lightspeed. Si los clientes dividen la cuenta, cobra un pago nuevo. Usa este solo si Lightspeed no lo muestra en la venta."
   }
 }

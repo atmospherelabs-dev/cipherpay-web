@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { api, ApiError, type Product, type CreateInvoiceResponse } from '@/lib/api';
+import { api, ApiError, type Product, type CreateInvoiceResponse, type Invoice } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_URL } from '@/lib/config';
 import { PinLock } from './PinLock';
@@ -45,18 +45,25 @@ function saleName(cart: CartItem[]) {
   return `${chars.join('')}…`;
 }
 
+const arrived = (inv: Invoice) => (inv.received_zatoshis ?? 0) + (inv.late_zatoshis ?? 0);
+
 /** Follows one payment, also while staff ring up the next sale. */
 function SaleWatcher({ id, onStatus }: { id: string; onStatus: (id: string, status: string, received: number) => void }) {
   useEffect(() => {
+    let late: ReturnType<typeof setInterval> | undefined;
     const es = new EventSource(`${API_URL}/api/invoices/${id}/stream`, { withCredentials: true });
     es.addEventListener('status', (event) => {
       try {
         const data = JSON.parse(event.data);
         onStatus(id, data.status, data.received_zatoshis || 0);
         if (data.status === 'confirmed' || data.status === 'expired') es.close();
+        // A payment sent at the last moment can still arrive.
+        if (data.status === 'expired') late ??= setInterval(() => {
+          api.getInvoice(id).then(inv => { if (arrived(inv)) onStatus(id, inv.status, arrived(inv)); }).catch(() => {});
+        }, 10_000);
       } catch { /* ignore */ }
     });
-    return () => es.close();
+    return () => { es.close(); clearInterval(late); };
   }, [id, onStatus]);
   return null;
 }
@@ -139,7 +146,8 @@ export default function POSPage() {
   };
 
   const closeSale = (restore: boolean) => {
-    if (restore && active) setCart(active.cart);
+    // Not over the next customer's cart, and not when part of it was already paid.
+    if (restore && active && !cart.length && !active.receivedZatoshis) setCart(active.cart);
     setSales(prev => prev.filter(s => s.invoice.invoice_id !== activeId));
     setActiveId(null);
     setScreen('catalog');
@@ -150,18 +158,27 @@ export default function POSPage() {
    * first (the screen shows it once the status arrives), `failed` that nobody knows.
    */
   const closeCode = async (): Promise<'closed' | 'kept' | 'failed'> => {
-    if (!active || active.status === 'expired') return 'closed';
-    if (active.status !== 'pending') return 'kept';
+    if (!active) return 'closed';
+    if (!['pending', 'expired'].includes(active.status)) return 'kept';
+    const { invoice_id: id } = active.invoice;
     try {
-      await api.cancelInvoice(active.invoice.invoice_id);
-      return 'closed';
-    } catch (err) {
-      return err instanceof ApiError && err.status === 400 ? 'kept' : 'failed';
+      if (active.status === 'pending') {
+        // Refused with 400 when it is paid or already closed. The invoice says which.
+        await api.cancelInvoice(id).catch(err => { if (!(err instanceof ApiError && err.status === 400)) throw err; });
+      }
+      const inv = await api.getInvoice(id);
+      if (inv.status === 'expired' && !arrived(inv)) return 'closed';
+      handleStatus(id, inv.status, arrived(inv));
+      return 'kept';
+    } catch {
+      return 'failed';
     }
   };
 
   const handleCancelSale = async () => {
-    const result = await closeCode();
+    // Staff have seen that money arrived too late or not in full.
+    const seen = active?.status === 'expired' && active.receivedZatoshis > 0;
+    const result = seen ? 'closed' : await closeCode();
     if (result === 'closed') closeSale(true);
     return result !== 'failed';
   };

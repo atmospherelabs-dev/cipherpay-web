@@ -197,9 +197,9 @@ function Home({ merchant, zecRates, displayCurrency, events, navigate, own, paid
       {attention.slice(0, 3).map(inv => (
         <div key={inv.id} className="card card-tight row-between">
           <div className="row">
-            <Status status="underpaid" />
+            <Status status={isShort(inv) ? 'underpaid' : inv.status} />
             <span>{t.rich('partial', {
-              item: invoiceTitle(inv), received: zec(inv.received_zatoshis).replace(' ZEC', ''), requested: zec(inv.price_zatoshis),
+              item: invoiceTitle(inv), received: zec(inv.received_zatoshis + (inv.late_zatoshis ?? 0)).replace(' ZEC', ''), requested: zec(inv.price_zatoshis),
               m: chunks => <span className="mono">{chunks}</span>,
             })}</span>
           </div>
