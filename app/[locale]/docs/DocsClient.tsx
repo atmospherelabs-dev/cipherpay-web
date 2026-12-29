@@ -23,6 +23,7 @@ import WooCommerceSection from './sections/WooCommerceSection';
 import CustomSection from './sections/CustomSection';
 import ProductsSection from './sections/ProductsSection';
 import POSSection from './sections/POSSection';
+import OtherPOSSection from './sections/OtherPOSSection';
 import WebhooksSection from './sections/WebhooksSection';
 import SubscriptionsSection from './sections/SubscriptionsSection';
 import BillingSection from './sections/BillingSection';
@@ -105,6 +106,8 @@ function SectionContent({ id, onNavigate }: { id: DocSectionId; onNavigate: (id:
       return <PaymentLinksSection />;
     case 'pos':
       return <POSSection />;
+    case 'other-pos':
+      return <OtherPOSSection />;
     case 'events':
       return <EventsSection />;
     case 'donations':

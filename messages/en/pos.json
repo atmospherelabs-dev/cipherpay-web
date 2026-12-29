@@ -67,7 +67,6 @@
     "cancel": "Cancel payment",
     "detectedHint": "Waiting for the network to confirm it. This usually takes a minute or two.",
     "expiredHint": "No payment was seen. Make a new code to use the current ZEC rate.",
-    "expiredPartial": "Part of the amount was received. Check this payment in your dashboard.",
     "partial": "Part of the amount arrived. {amount} left to pay.",
     "newCode": "New code",
     "back": "Back to the sale",
@@ -77,7 +76,9 @@
     "stepConfirmed": "Confirmed",
     "stepConfirmedHint": "Safe to hand over goods",
     "nextSale": "Start next sale",
-    "nextSaleHint": "This payment stays on the register until it confirms."
+    "nextSaleHint": "This payment stays on the register until it confirms.",
+    "cancelFailed": "Couldn't cancel the payment. Check the connection and try again.",
+    "arrived": "{amount} arrived, but too late or not in full. It does not count for this sale. Settle it with the customer before you charge again."
   },
   "receipt": {
     "paymentReceived": "Payment confirmed",
@@ -109,5 +110,27 @@
     "removed": "POS PIN removed",
     "failed": "Failed to save PIN",
     "openPos": "Open POS"
+  },
+  "till": {
+    "starting": "Preparing the payment…",
+    "link": "This page has to be opened from the Lightspeed pay screen.",
+    "removed": "This till was removed in CipherPay. Ask your manager to connect it again.",
+    "refund": "Refunds in ZEC can't be made here. Choose another payment type, or send the refund from your wallet.",
+    "failed": "Couldn't reach CipherPay. Check the connection and try again.",
+    "retry": "Try again",
+    "paid": "Paid",
+    "paidHint": "Finishing the sale in Lightspeed.",
+    "earlier": "This sale already has a confirmed payment",
+    "earlierHint": "Use it if the sale was interrupted before it finished. Take a new payment if this one is already part of the sale, for example when customers split the bill.",
+    "useEarlier": "Finish the sale with it",
+    "newPayment": "Take a new payment",
+    "detectedHint": "Wait here until it is confirmed, then hand over the goods.",
+    "cancelFailed": "Couldn't cancel the payment. Try again, or leave and check it in CipherPay.",
+    "leave": "Leave without finishing",
+    "leaveHint": "The sale stays unpaid in Lightspeed. To pick this payment up again, open the same sale and choose Zcash.",
+    "noSale": "Lightspeed did not say which sale this is, so no payment was started. Try again, or go back and choose Zcash once more.",
+    "arrived": "{amount} arrived, but too late or not in full. It does not count for this sale. Settle it with the customer before you charge again.",
+    "otherAmount": "An earlier payment of {amount} for this sale is not finished. Go back and choose Zcash with that amount to finish it, or take a new payment if you have settled it with the customer.",
+    "givenHint": "This payment was already sent to Lightspeed. If customers are splitting the bill, take a new payment. Use this one only if Lightspeed does not show it on the sale."
   }
 }

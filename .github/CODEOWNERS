@@ -33,6 +33,9 @@ SKILL.md                                     @Kenbak
 /lib/crosschain.ts                           @Kenbak
 /lib/currency.ts                             @Kenbak
 /lib/checkout-access.ts                      @Kenbak
+/lib/till.ts                                 @Kenbak
+/lib/lightspeed.ts                           @Kenbak
+/app/*/till/                                 @Kenbak
 /lib/validation.ts                           @Kenbak
 /public/embed.js                             @Kenbak
 /public/sw.js                                @Kenbak

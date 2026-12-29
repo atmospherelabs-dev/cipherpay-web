@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { api, ApiError, type Product, type CreateInvoiceResponse } from '@/lib/api';
+import { api, ApiError, type Product, type CreateInvoiceResponse, type Invoice } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_URL } from '@/lib/config';
 import { PinLock } from './PinLock';
@@ -29,6 +29,8 @@ export interface CartItem {
 /** A sale whose payment request exists. It stays open until its payment confirms. */
 export interface Sale {
   invoice: CreateInvoiceResponse;
+  /** When the code expires, by this device's clock. */
+  deadline: number;
   cart: CartItem[];
   tip: number;
   status: string;
@@ -45,20 +47,40 @@ function saleName(cart: CartItem[]) {
   return `${chars.join('')}…`;
 }
 
-/** Follows one payment, also while staff ring up the next sale. */
-function SaleWatcher({ id, onStatus }: { id: string; onStatus: (id: string, status: string, received: number) => void }) {
+const arrived = (inv: Invoice) => (inv.received_zatoshis ?? 0) + (inv.late_zatoshis ?? 0);
+
+type OnStatus = (id: string, status: string, received: number) => void;
+
+/**
+ * Follows one payment, also while staff ring up the next sale. It asks as well as listens: the
+ * stream may be cut, and a payment sent at the last moment can arrive after the code expired.
+ */
+function SaleWatcher({ id, onStatus }: { id: string; onStatus: OnStatus }) {
   useEffect(() => {
     const es = new EventSource(`${API_URL}/api/invoices/${id}/stream`, { withCredentials: true });
+    const poll = setInterval(() => {
+      api.getInvoice(id).then(inv => onStatus(id, inv.status, arrived(inv))).catch(() => {});
+    }, 10_000);
     es.addEventListener('status', (event) => {
       try {
         const data = JSON.parse(event.data);
         onStatus(id, data.status, data.received_zatoshis || 0);
         if (data.status === 'confirmed' || data.status === 'expired') es.close();
+        if (data.status === 'confirmed') clearInterval(poll);
       } catch { /* ignore */ }
     });
-    return () => es.close();
+    return () => { es.close(); clearInterval(poll); };
   }, [id, onStatus]);
   return null;
+}
+
+const ORDER = ['pending', 'underpaid', 'detected', 'expired', 'confirmed', 'refunded'];
+
+/** The stream and the answers to questions can overtake each other. A payment only moves forward. */
+function withStatus(sale: Sale, status: string, received: number): Sale {
+  const step = ORDER.indexOf(status) - ORDER.indexOf(sale.status);
+  if (step < 0) return sale;
+  return { ...sale, status, receivedZatoshis: step ? received : Math.max(received, sale.receivedZatoshis) };
 }
 
 export default function POSPage() {
@@ -70,6 +92,12 @@ export default function POSPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
+  // Also readable between two requests of one action, when a payment may just have arrived.
+  const latest = useRef<Sale[]>([]);
+  const updateSales = useCallback((change: (sales: Sale[]) => Sale[]) => {
+    latest.current = change(latest.current);
+    setSales(latest.current);
+  }, []);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [posAuthenticated, setPosAuthenticated] = useState(false);
   const merchantName = merchant?.name || '';
@@ -104,9 +132,9 @@ export default function POSPage() {
     setScreen('catalog');
   };
 
-  const handleStatus = useCallback((id: string, status: string, receivedZatoshis: number) => {
-    setSales(prev => prev.map(s => s.invoice.invoice_id === id ? { ...s, status, receivedZatoshis } : s));
-  }, []);
+  const handleStatus = useCallback<OnStatus>((id, status, received) => {
+    updateSales(prev => prev.map(s => s.invoice.invoice_id === id ? withStatus(s, status, received) : s));
+  }, [updateSales]);
 
   /** Resolves to false when the payment request could not be made, so the screen can say so. */
   const charge = async (items: CartItem[], tip: number, replaces?: string) => {
@@ -116,17 +144,24 @@ export default function POSPage() {
         amount: cents(items.reduce((sum, i) => sum + i.price * i.qty, 0) + tip),
         currency: items[0].currency,
       });
-      setSales(prev => [
+      if (latest.current.some(s => s.invoice.invoice_id === replaces && s.receivedZatoshis > 0)) {
+        // Money arrived for the old code in the meantime. Staff see that first, not this code.
+        void api.cancelInvoice(invoice.invoice_id).catch(() => {});
+        return true;
+      }
+      const secondsLeft = invoice.seconds_left ?? (new Date(invoice.expires_at).getTime() - Date.now()) / 1000;
+      updateSales(prev => [
         ...prev.filter(s => s.invoice.invoice_id !== replaces),
-        { invoice, cart: items, tip, status: 'pending', receivedZatoshis: 0 },
+        { invoice, deadline: Date.now() + secondsLeft * 1000, cart: items, tip, status: 'pending', receivedZatoshis: 0 },
       ]);
       setActiveId(invoice.invoice_id);
-      setCart([]);
+      // The cart already belongs to the next customer when an open sale gets a new code.
+      if (!replaces) setCart([]);
       setScreen('sale');
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setCart(items);
+        if (!replaces) setCart(items);
         handleLock();
       }
       return false;
@@ -139,15 +174,47 @@ export default function POSPage() {
   };
 
   const closeSale = (restore: boolean) => {
-    if (restore && active) setCart(active.cart);
-    setSales(prev => prev.filter(s => s.invoice.invoice_id !== activeId));
+    // Not over the next customer's cart, and not when part of it was already paid.
+    if (restore && active && !cart.length && !active.receivedZatoshis) setCart(active.cart);
+    updateSales(prev => prev.filter(s => s.invoice.invoice_id !== activeId));
     setActiveId(null);
     setScreen('catalog');
   };
 
-  const handleCancelSale = () => {
-    if (active?.status === 'pending') api.cancelInvoice(active.invoice.invoice_id).catch(() => {});
-    closeSale(true);
+  /**
+   * Makes sure the current code can no longer be paid. `kept` means a payment got there
+   * first (the screen shows it once the status arrives), `failed` that nobody knows.
+   */
+  const closeCode = async (): Promise<'closed' | 'kept' | 'failed'> => {
+    if (!active) return 'closed';
+    if (!['pending', 'expired'].includes(active.status)) return 'kept';
+    const { invoice_id: id } = active.invoice;
+    try {
+      if (active.status === 'pending') {
+        // Refused with 400 when it is paid or already closed. The invoice says which.
+        await api.cancelInvoice(id).catch(err => { if (!(err instanceof ApiError && err.status === 400)) throw err; });
+      }
+      const inv = await api.getInvoice(id);
+      handleStatus(id, inv.status, arrived(inv));
+      const sale = latest.current.find(s => s.invoice.invoice_id === id);
+      return sale?.status === 'expired' && !sale.receivedZatoshis ? 'closed' : 'kept';
+    } catch {
+      return 'failed';
+    }
+  };
+
+  const handleCancelSale = async () => {
+    // Staff have seen that money arrived too late or not in full.
+    const seen = active?.status === 'expired' && active.receivedZatoshis > 0;
+    const result = seen ? 'closed' : await closeCode();
+    if (result === 'closed') closeSale(true);
+    return result !== 'failed';
+  };
+
+  /** The device's countdown can end before the server has seen a last-minute payment. */
+  const handleNewCode = async () => {
+    const result = await closeCode();
+    return result === 'closed' && active ? charge(active.cart, active.tip, active.invoice.invoice_id) : result !== 'failed';
   };
 
   const handleNextSale = () => {
@@ -215,7 +282,7 @@ export default function POSPage() {
           key={active.invoice.invoice_id}
           sale={active}
           onCancel={handleCancelSale}
-          onNewCode={() => charge(active.cart, active.tip, active.invoice.invoice_id)}
+          onNewCode={handleNewCode}
           onNextSale={handleNextSale}
         />
       ))}

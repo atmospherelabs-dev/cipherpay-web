@@ -3,7 +3,7 @@
 import { memo, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { needsAttention, type EventSummary, type Invoice, type MerchantInfo, type ZecRates } from '@/lib/api';
+import { isShort, needsAttention, type EventSummary, type Invoice, type MerchantInfo, type ZecRates } from '@/lib/api';
 import { supportsWebAuthn } from '@/contexts/AuthContext';
 import { Spinner } from '@/components/Spinner';
 import type { TabAction } from '../DashboardClient';
@@ -95,7 +95,7 @@ function FirstPayment({ invoice, merchant, displayCurrency, navigate, reload, fi
 }) {
   const t = useTranslations('dashboard.first');
   const live = useLiveInvoice(invoice, reload);
-  const partial = needsAttention(live);
+  const partial = isShort(live);
 
   if (live.status === 'confirmed' || live.status === 'refunded') {
     return (
@@ -197,9 +197,9 @@ function Home({ merchant, zecRates, displayCurrency, events, navigate, own, paid
       {attention.slice(0, 3).map(inv => (
         <div key={inv.id} className="card card-tight row-between">
           <div className="row">
-            <Status status="underpaid" />
+            <Status status={isShort(inv) ? 'underpaid' : inv.status} />
             <span>{t.rich('partial', {
-              item: invoiceTitle(inv), received: zec(inv.received_zatoshis).replace(' ZEC', ''), requested: zec(inv.price_zatoshis),
+              item: invoiceTitle(inv), received: zec(inv.received_zatoshis + (inv.late_zatoshis ?? 0)).replace(' ZEC', ''), requested: zec(inv.price_zatoshis),
               m: chunks => <span className="mono">{chunks}</span>,
             })}</span>
           </div>

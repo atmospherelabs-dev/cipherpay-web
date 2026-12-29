@@ -55,6 +55,7 @@ export default function WebhooksSection() {
               { event: 'confirmed', when: 'Payment has enough block confirmations', action: 'Fulfill the order. This is the safe event to act on.' },
               { event: 'underpaid', when: 'Buyer sent less ZEC than required', action: 'Contact the buyer or wait for the remaining amount.' },
               { event: 'expired', when: 'Invoice expired without (full) payment', action: 'Cancel the order or create a new invoice.' },
+              { event: 'late_payment', when: 'A payment was mined after the invoice expired or was canceled', action: 'Do not fulfil. Decide with the customer whether to return it.' },
               { event: 'invoice.created', when: 'Draft invoice generated for a subscription renewal (T-3 days before due date)', action: 'Email the customer the payment link.' },
               { event: 'subscription.renewed', when: 'Subscription period advanced after confirmed payment', action: 'Update the customer\'s access.' },
               { event: 'subscription.paused', when: 'Subscription paused at the end of a billing period', action: 'Suspend access until resumed.' },

@@ -67,7 +67,6 @@
     "cancel": "Cancelar pagamento",
     "detectedHint": "Aguardando a confirmação da rede. Costuma levar um ou dois minutos.",
     "expiredHint": "Nenhum pagamento foi visto. Crie um novo código com a cotação atual do ZEC.",
-    "expiredPartial": "Parte do valor foi recebida. Confira este pagamento no painel.",
     "partial": "Parte do valor chegou. Faltam {amount}.",
     "newCode": "Novo código",
     "back": "Voltar à venda",
@@ -77,7 +76,9 @@
     "stepConfirmed": "Confirmado",
     "stepConfirmedHint": "Você pode entregar o produto",
     "nextSale": "Iniciar próxima venda",
-    "nextSaleHint": "Este pagamento fica no caixa até ser confirmado."
+    "nextSaleHint": "Este pagamento fica no caixa até ser confirmado.",
+    "cancelFailed": "Não foi possível cancelar o pagamento. Verifique a conexão e tente novamente.",
+    "arrived": "{amount} chegaram, mas tarde ou sem completar o valor. Não contam para esta venda. Resolva com o cliente antes de cobrar de novo."
   },
   "receipt": {
     "paymentReceived": "Pagamento confirmado",
@@ -109,5 +110,27 @@
     "removed": "PIN do POS removido",
     "failed": "Erro ao salvar o PIN",
     "openPos": "Abrir POS"
+  },
+  "till": {
+    "starting": "Preparando o pagamento…",
+    "link": "Esta página precisa ser aberta na tela de pagamento do Lightspeed.",
+    "removed": "Este caixa foi removido no CipherPay. Peça ao responsável para conectá-lo novamente.",
+    "refund": "Não é possível reembolsar em ZEC aqui. Escolha outra forma de pagamento ou envie o reembolso pela sua carteira.",
+    "failed": "Não foi possível acessar o CipherPay. Verifique a conexão e tente novamente.",
+    "retry": "Tentar novamente",
+    "paid": "Pago",
+    "paidHint": "Finalizando a venda no Lightspeed.",
+    "earlier": "Esta venda já tem um pagamento confirmado",
+    "earlierHint": "Use-o se a venda foi interrompida antes de terminar. Receba um novo pagamento se este já faz parte da venda, por exemplo quando os clientes dividem a conta.",
+    "useEarlier": "Finalizar a venda com ele",
+    "newPayment": "Receber um novo pagamento",
+    "detectedHint": "Aguarde aqui até ser confirmado e depois entregue os produtos.",
+    "cancelFailed": "Não foi possível cancelar o pagamento. Tente novamente ou saia e verifique no CipherPay.",
+    "leave": "Sair sem finalizar",
+    "leaveHint": "A venda continua sem pagamento no Lightspeed. Para retomar este pagamento, abra a mesma venda e escolha Zcash.",
+    "noSale": "O Lightspeed não informou qual é a venda, então nenhum pagamento foi iniciado. Tente novamente ou volte e escolha Zcash outra vez.",
+    "arrived": "{amount} chegaram, mas tarde ou sem completar o valor. Não contam para esta venda. Resolva com o cliente antes de cobrar de novo.",
+    "otherAmount": "Um pagamento anterior de {amount} desta venda não terminou. Volte e escolha Zcash com esse valor para concluí-lo, ou receba um novo pagamento se já resolveu com o cliente.",
+    "givenHint": "Este pagamento já foi enviado ao Lightspeed. Se os clientes estão dividindo a conta, receba um novo pagamento. Use este só se o Lightspeed não o mostrar na venda."
   }
 }

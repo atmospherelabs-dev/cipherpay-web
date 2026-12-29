@@ -33,7 +33,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
-    localStorage.setItem('theme', theme);
+    // Denied to pages framed by another site in some browsers.
+    try { localStorage.setItem('theme', theme); } catch { /* not remembered */ }
   }, [theme, mounted]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));

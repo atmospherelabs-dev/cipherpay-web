@@ -224,7 +224,11 @@
     "linkCopied": "Link de pagamento copiado",
     "copyCheckout": "Copiar link de pagamento",
     "recordRefund": "Registrar um reembolso",
-    "typeLuma": "Luma"
+    "typeLuma": "Luma",
+    "lateTitle": "O pagamento chegou depois do encerramento",
+    "lateHint": "{amount} foram recebidos depois que o pedido de pagamento expirou ou foi cancelado. Estão na sua carteira, mas não contam como pagos. Combine com o cliente se vai devolvê-los.",
+    "orderNumber": "Número do pedido",
+    "timelineCancelled": "Cancelado"
   },
   "billing": {
     "title": "Faturamento",
@@ -457,7 +461,28 @@
     "productsTitle": "Produtos",
     "manageProducts": "Gerenciar produtos",
     "pinTitle": "PIN de funcionários",
-    "changePin": "Alterar PIN"
+    "changePin": "Alterar PIN",
+    "tills": "Caixas em outros sistemas",
+    "tillsHelp": "Receba Zcash no ponto de venda que você já usa. Cada caixa recebe um código próprio, que só pode criar e consultar os próprios pagamentos.",
+    "tillAdd": "Conectar um caixa",
+    "tillSystem": "Sistema",
+    "tillLabel": "Nome (ex.: Balcão)",
+    "tillCurrency": "Moeda da loja",
+    "tillSpeed": "Quando uma venda é considerada paga",
+    "tillSafe": "Número padrão de confirmações",
+    "tillFast": "Após 1 confirmação (mais rápido, para valores pequenos)",
+    "tillConnect": "Conectar",
+    "tillCancel": "Cancelar",
+    "tillUrl": "URL do gateway para o Lightspeed. Copie agora, ela não será mostrada novamente.",
+    "tillToken": "Token de caixa para o Odoo. Copie agora, ele não será mostrado novamente.",
+    "tillGuide": "Guia de configuração",
+    "tillMeta": "{currency} · {count, plural, one {# confirmação} other {# confirmações}}",
+    "tillUsed": "último uso {date}",
+    "tillUnused": "nunca usado",
+    "tillRemove": "Remover",
+    "tillConfirmRemove": "Remover este caixa? Ele deixará de receber pagamentos imediatamente.",
+    "tillRemoved": "Caixa removido",
+    "tillFailed": "Algo deu errado. Tente novamente."
   },
   "events": {
     "title": "Eventos",
