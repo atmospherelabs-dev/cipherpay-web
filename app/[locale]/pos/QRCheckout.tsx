@@ -14,21 +14,21 @@ interface QRCheckoutProps {
   onNextSale: () => void;
 }
 
-function useSecondsLeft(expiresAt: string) {
+function useSecondsLeft(deadline: number) {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
-    const update = () => setLeft(Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000)));
+    const update = () => setLeft(Math.max(0, Math.floor((deadline - Date.now()) / 1000)));
     update();
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
-  }, [expiresAt]);
+  }, [deadline]);
   return left;
 }
 
 export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckoutProps) {
   const t = useTranslations('pos.qr');
   const { invoice, status, tip, receivedZatoshis } = sale;
-  const left = useSecondsLeft(invoice.expires_at);
+  const left = useSecondsLeft(sale.deadline);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<'failed' | 'cancelFailed' | null>(null);
 

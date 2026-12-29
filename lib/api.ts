@@ -152,6 +152,8 @@ export interface CreateInvoiceResponse {
   payment_address: string;
   zcash_uri: string;
   expires_at: string;
+  /** Until it expires, by the server's clock. */
+  seconds_left?: number;
   price_label?: string | null;
   event_title?: string | null;
   event_date?: string | null;

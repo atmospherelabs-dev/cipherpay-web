@@ -28,6 +28,8 @@ export function tillApi(token: string) {
   const call = async (path: string, init: RequestInit = {}) => {
     const res = await fetch(`${API_URL}/api/register${path}`, {
       ...init,
+      // A request that hangs would hold up everything after it.
+      signal: AbortSignal.timeout(15_000),
       credentials: 'omit',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init.headers },
@@ -42,6 +44,12 @@ export function tillApi(token: string) {
   const path = (id: string) => `/invoices/${encodeURIComponent(id)}`;
   return {
     get: async (id: string) => invoice(await call(path(id))),
+    /** Every invoice this till made for a sale, newest first. */
+    forSale: async (reference: string) => {
+      const { status, body } = await call(`/invoices?reference=${encodeURIComponent(reference)}`);
+      if (status !== 200) throw new TillError(body.error || `Request failed: ${status}`, status);
+      return body.invoices as TillInvoice[];
+    },
     /** `isNew` is false when the same key already made this invoice. */
     create: async (amount: number, reference: string | null, key: string) => {
       const res = await call('/invoices', {
