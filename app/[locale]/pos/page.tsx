@@ -12,6 +12,7 @@ import { TipScreen } from './TipScreen';
 import { CustomKeypad } from './CustomKeypad';
 import { QRCheckout } from './QRCheckout';
 import { ReceiptScreen } from './ReceiptScreen';
+import { facesCustomer, needsSettling } from './access';
 import { cents, counterPrice } from './money';
 import '../dashboard/dashboard.css';
 import './pos.css';
@@ -100,6 +101,8 @@ export default function POSPage() {
   }, []);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [posAuthenticated, setPosAuthenticated] = useState(false);
+  // From "Charge" on, the customer may hold the register. Only the PIN gives it back to staff.
+  const [withCustomer, setWithCustomer] = useState(false);
   const merchantName = merchant?.name || '';
 
   const loadProducts = useCallback(async () => {
@@ -129,8 +132,17 @@ export default function POSPage() {
 
   const handlePinSuccess = () => {
     setPosAuthenticated(true);
-    setScreen('catalog');
+    setWithCustomer(false);
+    setScreen(active && needsSettling(active) ? 'sale' : 'catalog');
   };
+
+  const handOver = () => {
+    setWithCustomer(true);
+    setScreen('handoff');
+  };
+
+  /** The only way back to the catalog, which also opens other customers' sales. */
+  const leaveSale = () => setScreen(withCustomer ? 'pin' : 'catalog');
 
   const handleStatus = useCallback<OnStatus>((id, status, received) => {
     updateSales(prev => prev.map(s => s.invoice.invoice_id === id ? withStatus(s, status, received) : s));
@@ -155,6 +167,7 @@ export default function POSPage() {
         { invoice, deadline: Date.now() + secondsLeft * 1000, cart: items, tip, status: 'pending', receivedZatoshis: 0 },
       ]);
       setActiveId(invoice.invoice_id);
+      setWithCustomer(true);
       // The cart already belongs to the next customer when an open sale gets a new code.
       if (!replaces) setCart([]);
       setScreen('sale');
@@ -170,7 +183,8 @@ export default function POSPage() {
 
   const handleCustomAmount = (amount: number, itemCurrency: string, note: string) => {
     setCart(prev => [...prev, { productId: `custom-${Date.now()}`, name: note.trim() || t('customSale'), price: amount, currency: itemCurrency, qty: 1 }]);
-    setScreen(cart.length ? 'catalog' : 'handoff');
+    if (cart.length) setScreen('catalog');
+    else handOver();
   };
 
   const closeSale = (restore: boolean) => {
@@ -178,7 +192,7 @@ export default function POSPage() {
     if (restore && active && !cart.length && !active.receivedZatoshis) setCart(active.cart);
     updateSales(prev => prev.filter(s => s.invoice.invoice_id !== activeId));
     setActiveId(null);
-    setScreen('catalog');
+    leaveSale();
   };
 
   /**
@@ -204,9 +218,13 @@ export default function POSPage() {
   };
 
   const handleCancelSale = async () => {
-    // Staff have seen that money arrived too late or not in full.
-    const seen = active?.status === 'expired' && active.receivedZatoshis > 0;
-    const result = seen ? 'closed' : await closeCode();
+    const unsettled = active && needsSettling(active);
+    if (unsettled && withCustomer) {
+      // The PIN brings staff back to this sale, so they see the money before it is closed.
+      setScreen('pin');
+      return true;
+    }
+    const result = unsettled ? 'closed' : await closeCode();
     if (result === 'closed') closeSale(true);
     return result !== 'failed';
   };
@@ -219,7 +237,7 @@ export default function POSPage() {
 
   const handleNextSale = () => {
     setActiveId(null);
-    setScreen('catalog');
+    leaveSale();
   };
 
   const handleLock = () => {
@@ -235,6 +253,7 @@ export default function POSPage() {
         <PinLock
           merchantName={merchantName}
           merchantId={merchant?.id}
+          withCustomer={withCustomer}
           onSuccess={handlePinSuccess}
           onDashboardAuth={merchant ? handlePinSuccess : undefined}
         />
@@ -249,8 +268,13 @@ export default function POSPage() {
           total={cartTotal}
           currency={currency}
           sales={sales}
-          onOpenSale={(id) => { setActiveId(id); setScreen('sale'); }}
-          onCheckout={() => setScreen('handoff')}
+          onOpenSale={(id) => {
+            const sale = sales.find(s => s.invoice.invoice_id === id);
+            setWithCustomer(!!sale && facesCustomer(sale));
+            setActiveId(id);
+            setScreen('sale');
+          }}
+          onCheckout={handOver}
           onCustomAmount={() => setScreen('keypad')}
           onLock={handleLock}
           merchantName={merchantName}
@@ -265,14 +289,14 @@ export default function POSPage() {
         />
       )}
       {screen === 'handoff' && (
-        <HandoffScreen onReady={() => setScreen('tip')} onCancel={() => setScreen('catalog')} />
+        <HandoffScreen onReady={() => setScreen('tip')} onCancel={leaveSale} />
       )}
       {screen === 'tip' && (
         <TipScreen
           subtotal={cartTotal}
           currency={currency}
           onDone={(tip) => charge(cart, tip)}
-          onCancel={() => setScreen('catalog')}
+          onCancel={leaveSale}
         />
       )}
       {screen === 'sale' && active && (active.status === 'confirmed' ? (
