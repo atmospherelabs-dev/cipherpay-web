@@ -8,7 +8,8 @@ import type { Sale } from './page';
 
 interface QRCheckoutProps {
   sale: Sale;
-  onCancel: () => void;
+  /** Both resolve to false if the server could not be reached. */
+  onCancel: () => Promise<boolean>;
   onNewCode: () => Promise<boolean>;
   onNextSale: () => void;
 }
@@ -29,7 +30,7 @@ export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckout
   const { invoice, status, tip, receivedZatoshis } = sale;
   const left = useSecondsLeft(invoice.expires_at);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'failed' | 'cancelFailed' | null>(null);
 
   const detected = status === 'detected';
   const partial = receivedZatoshis > 0 && !detected;
@@ -37,14 +38,14 @@ export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckout
   const dueZatoshis = Math.round(invoice.price_zec * 1e8) - (partial ? receivedZatoshis : 0);
   const dueZec = (dueZatoshis / 1e8).toFixed(8);
 
-  const handleNewCode = async () => {
+  const run = async (action: () => Promise<boolean>, error: 'failed' | 'cancelFailed') => {
     setBusy(true);
-    setFailed(false);
-    if (!await onNewCode()) {
-      setFailed(true);
-      setBusy(false);
-    }
+    setFailed(null);
+    if (!await action()) setFailed(error);
+    setBusy(false);
   };
+  /** Money has arrived or may still arrive, so the sale stays on the register and is not charged again. */
+  const keep = detected || (partial && !expired) || failed === 'cancelFailed';
 
   return (
     <div className="pos-center">
@@ -83,17 +84,18 @@ export function QRCheckout({ sale, onCancel, onNewCode, onNextSale }: QRCheckout
           </ol>
         )}
 
-        {failed && <p className="pos-notice" role="alert">{t('failed')}</p>}
+        {failed && <p className="pos-notice" role="alert">{t(failed)}</p>}
 
-        {detected ? (
+        {keep && (
           <>
             <button className="btn pos-big" onClick={onNextSale}>{t('nextSale')}</button>
             <p className="muted">{t('nextSaleHint')}</p>
           </>
-        ) : (
+        )}
+        {!detected && (!partial || expired) && (
           <>
-            {expired && !partial && <button className="btn-primary pos-big" disabled={busy} onClick={handleNewCode}>{t('newCode')}</button>}
-            <button className="btn btn-cancel pos-big" disabled={busy} onClick={onCancel}>{t(expired ? 'back' : 'cancel')}</button>
+            {expired && !partial && <button className="btn-primary pos-big" disabled={busy} onClick={() => run(onNewCode, 'failed')}>{t('newCode')}</button>}
+            <button className="btn btn-cancel pos-big" disabled={busy} onClick={() => run(onCancel, 'cancelFailed')}>{t(expired ? 'back' : 'cancel')}</button>
           </>
         )}
       </div>

@@ -5,14 +5,20 @@ import { useTranslations } from 'next-intl';
 import { QRCode } from '@/components/QRCode';
 import { API_URL } from '@/lib/config';
 import { askSaleId, saleAmount, send, storeOrigin } from '@/lib/lightspeed';
-import { openInvoice, tillApi, TillError, type TillInvoice } from '@/lib/till';
+import { arrived, openInvoice, tillApi, TillError, type TillInvoice } from '@/lib/till';
 import { money } from '../../../pos/money';
 import '../../../dashboard/dashboard.css';
 import '../../../pos/pos.css';
 
-type Problem = 'link' | 'removed' | 'refund' | 'failed';
+type Problem = 'link' | 'removed' | 'refund' | 'failed' | 'noSale';
 
 const zec = (zatoshis: number) => (zatoshis / 1e8).toFixed(8);
+
+/** Payments this device already gave to Lightspeed. Frames may be denied storage, so this only guides staff. */
+const given = {
+  has: (id: string) => { try { return localStorage.getItem(`till-given:${id}`) !== null; } catch { return false; } },
+  add: (id: string) => { try { localStorage.setItem(`till-given:${id}`, '1'); } catch { /* not remembered */ } },
+};
 
 export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: { token: string; origin?: string; amount?: string }) {
   const t = useTranslations('pos.till');
@@ -30,9 +36,25 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
   const [busy, setBusy] = useState(false);
   const [cancelFailed, setCancelFailed] = useState(false);
   const [now, setNow] = useState(0);
-  const sale = useRef<{ amount: number; reference: string | null; key: string } | null>(null);
+  /** The code was past its deadline the moment it was made, so this device's clock is wrong. */
+  const [clockWrong, setClockWrong] = useState(false);
+  const sale = useRef<{ amount: number; reference: string; key: string } | null>(null);
   const attempt = useRef(0);
-  const accepted = useRef(false);
+  /** Set once the sale is accepted or left. Nothing more is told to Lightspeed about it. */
+  const over = useRef(false);
+
+  // Answers can arrive out of order. Only one asked for later than the one on screen may replace it.
+  const asked = useRef(0);
+  const shown = useRef(0);
+  const latest = useCallback(async (request: Promise<TillInvoice>) => {
+    const n = ++asked.current;
+    const next = await request;
+    if (n > shown.current) {
+      shown.current = n;
+      setInvoice(next);
+    }
+    return next;
+  }, []);
 
   const open = useCallback(async (from: number) => {
     if (!origin || amount === null || amount <= 0) return;
@@ -42,18 +64,24 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     try {
       if (!sale.current) {
         const id = await askSaleId(origin);
-        // Without a sale number a closed window cannot be picked up again, but a retry can.
-        sale.current ??= { amount, reference: id, key: id ?? crypto.randomUUID() };
+        // Without it, a payment could not be found again after the window closes.
+        if (!id) {
+          setProblem('noSale');
+          setBusy(false);
+          return;
+        }
+        sale.current ??= { amount, reference: id, key: id };
       }
       const opened = await openInvoice(api, sale.current, from);
       attempt.current = opened.attempt;
       setEarlier(!opened.isNew && opened.invoice.status === 'confirmed');
-      setInvoice(opened.invoice);
+      setClockWrong(opened.isNew && Date.parse(opened.invoice.expires_at) <= Date.now());
+      await latest(Promise.resolve(opened.invoice));
     } catch (e) {
       setProblem(e instanceof TillError && e.status === 401 ? 'removed' : 'failed');
     }
     setBusy(false);
-  }, [api, amount, origin]);
+  }, [api, amount, origin, latest]);
 
   const started = useRef(false);
   useEffect(() => {
@@ -65,13 +93,16 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
   }, [origin, open]);
 
   const id = invoice?.invoice_id;
-  const settled = !!invoice && ['confirmed', 'expired', 'refunded'].includes(invoice.status);
+  const settled = !!invoice && ['confirmed', 'refunded'].includes(invoice.status);
 
-  // The stream says when something changed; the register's own copy says what.
+  // The stream says when something changed; the register's own copy says what. An expired
+  // code is still watched, as the customer may have sent the payment at the last moment.
   useEffect(() => {
     if (!id || settled) return;
     let live = true;
-    const refresh = () => api.get(id).then(next => { if (live) setInvoice(next); }).catch(() => {});
+    const refresh = () => latest(api.get(id)).catch(e => {
+      if (live && e instanceof TillError && e.status === 401) setProblem('removed');
+    });
     const events = new EventSource(`${API_URL}/api/invoices/${id}/stream`);
     events.addEventListener('status', refresh);
     const poll = setInterval(refresh, 10_000);
@@ -82,11 +113,12 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
       clearInterval(poll);
       clearInterval(clock);
     };
-  }, [api, id, settled]);
+  }, [api, id, settled, latest]);
 
   const accept = useCallback((paid: TillInvoice) => {
-    if (!origin || accepted.current) return;
-    accepted.current = true;
+    if (!origin || over.current) return;
+    over.current = true;
+    given.add(paid.invoice_id);
     send(origin, {
       step: 'ACCEPT',
       transaction_id: paid.invoice_id,
@@ -101,15 +133,17 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     if (paid && invoice) accept(invoice);
   }, [paid, invoice, accept]);
 
-  const leave = () => { if (origin) send(origin, { step: 'DECLINE' }); };
+  const leave = () => {
+    over.current = true;
+    if (origin) send(origin, { step: 'DECLINE' });
+  };
 
   const cancel = async () => {
     if (!invoice) return leave();
     setBusy(true);
     setCancelFailed(false);
     try {
-      const next = await api.cancel(invoice.invoice_id);
-      setInvoice(next);
+      const next = await latest(api.cancel(invoice.invoice_id));
       // Anything else means a payment got there first: stay and show it.
       if (next.status === 'expired') leave();
     } catch {
@@ -124,9 +158,8 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     setBusy(true);
     setCancelFailed(false);
     try {
-      const last = invoice.status === 'expired' ? invoice : await api.cancel(invoice.invoice_id);
+      const last = invoice.status === 'expired' ? invoice : await latest(api.cancel(invoice.invoice_id));
       if (last.status === 'expired') return void await open(attempt.current + 1);
-      setInvoice(last);
     } catch {
       setCancelFailed(true);
     }
@@ -141,8 +174,8 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
   if (problem) {
     body = (
       <>
-        <p className="pos-notice" role="alert">{t(problem === 'failed' ? 'failed' : problem)}</p>
-        {problem === 'failed' && <button className="btn-primary pos-big" disabled={busy} onClick={() => void open(attempt.current)}>{t('retry')}</button>}
+        <p className="pos-notice" role="alert">{t(problem)}</p>
+        {(problem === 'failed' || problem === 'noSale') && <button className="btn-primary pos-big" disabled={busy} onClick={() => void open(attempt.current)}>{t('retry')}</button>}
         {origin && <Back label={q('back')} />}
       </>
     );
@@ -150,9 +183,9 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
     body = <div className="pos-state" role="status"><span className="pos-spinner" aria-hidden="true" /><p className="muted">{t('starting')}</p></div>;
   } else {
     const { status } = invoice;
-    const partial = invoice.received_zatoshis > 0 && (status === 'underpaid' || status === 'expired');
-    const due = zec(invoice.price_zatoshis - (partial ? invoice.received_zatoshis : 0));
-    const left = now ? Math.max(0, Math.floor((Date.parse(invoice.expires_at) - now) / 1000)) : null;
+    const partial = arrived(invoice) > 0 && (status === 'underpaid' || status === 'expired');
+    const due = zec(Math.max(0, invoice.price_zatoshis - (status === 'underpaid' ? invoice.received_zatoshis : 0)));
+    const left = now && !clockWrong ? Math.max(0, Math.floor((Date.parse(invoice.expires_at) - now) / 1000)) : null;
     const expired = status === 'expired' || (left === 0 && status !== 'detected' && status !== 'confirmed');
     body = (
       <>
@@ -174,7 +207,7 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
         ) : expired ? (
           <div className="pos-state" role="alert">
             <h1>{q('expired')}</h1>
-            <p className="muted">{q(partial ? 'expiredPartial' : 'expiredHint')}</p>
+            <p className="muted">{partial ? t('arrived', { amount: `\u2066${zec(arrived(invoice))} ZEC\u2069` }) : q('expiredHint')}</p>
           </div>
         ) : (
           <>
@@ -189,13 +222,15 @@ export function LightspeedTill({ token, origin: rawOrigin, amount: rawAmount }: 
 
         {status === 'confirmed' ? earlier && (
           <>
-            <button className="btn-primary pos-big" disabled={busy} onClick={() => setEarlier(false)}>{t('useEarlier')}</button>
-            <button className="btn pos-big" disabled={busy} onClick={() => void open(attempt.current + 1)}>{t('newPayment')}</button>
+            {/* Already given to Lightspeed from this device: most likely a bill being split. */}
+            <button className={`${given.has(invoice.invoice_id) ? 'btn' : 'btn-primary'} pos-big`} disabled={busy} onClick={() => setEarlier(false)}>{t('useEarlier')}</button>
+            <button className={`${given.has(invoice.invoice_id) ? 'btn-primary' : 'btn'} pos-big`} disabled={busy} onClick={() => void open(attempt.current + 1)}>{t('newPayment')}</button>
             <Back label={q('back')} />
           </>
         ) : status === 'detected' || partial || cancelFailed ? (
           <>
             <Back label={t('leave')} />
+            {status === 'expired' && <button className="btn pos-big" disabled={busy} onClick={() => void newCode()}>{t('newPayment')}</button>}
             {!expired && <p className="muted">{t('leaveHint')}</p>}
           </>
         ) : (

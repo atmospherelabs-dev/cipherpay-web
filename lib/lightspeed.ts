@@ -42,11 +42,12 @@ export function send(origin: string, step: Step) {
   till().postMessage(JSON.stringify(step), origin);
 }
 
-/** Asks Lightspeed which sale is being paid. Null if it does not say within `wait` ms. */
-export function askSaleId(origin: string, wait = 3000): Promise<string | null> {
+/** Asks Lightspeed which sale is being paid, more than once in case it was not ready. Null if it does not say within `wait` ms. */
+export function askSaleId(origin: string, wait = 10_000): Promise<string | null> {
   return new Promise(resolve => {
     const done = (id: string | null) => {
       clearTimeout(timer);
+      clearInterval(again);
       window.removeEventListener('message', listen);
       resolve(id);
     };
@@ -55,6 +56,7 @@ export function askSaleId(origin: string, wait = 3000): Promise<string | null> {
       if (id) done(id);
     };
     const timer = setTimeout(done, wait, null);
+    const again = setInterval(send, 2500, origin, { step: 'DATA' });
     window.addEventListener('message', listen);
     send(origin, { step: 'DATA' });
   });

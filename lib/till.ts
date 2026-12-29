@@ -8,6 +8,8 @@ export interface TillInvoice {
   currency: string;
   price_zatoshis: number;
   received_zatoshis: number;
+  /** Arrived after the invoice closed. It never counts as paid. */
+  late_zatoshis: number;
   payment_address: string;
   memo_code: string;
   zcash_uri: string;
@@ -58,15 +60,19 @@ export function tillApi(token: string) {
 
 export type TillApi = ReturnType<typeof tillApi>;
 
+/** Whatever arrived for an invoice, in time or not. */
+export const arrived = (invoice: TillInvoice) => invoice.received_zatoshis + invoice.late_zatoshis;
+
 /**
  * The invoice for one attempt to pay a sale. The till's window may have been closed and
- * opened again, so an open or paid invoice of the same sale and amount is taken up again,
- * and only a closed one is replaced.
+ * opened again, so an open or paid invoice of the same sale and amount is taken up again.
+ * A closed one is replaced, unless money arrived for it: staff have to see that first.
  */
 export async function openInvoice(api: Pick<TillApi, 'create'>, sale: { amount: number; reference: string | null; key: string }, from = 0) {
   for (let attempt = from; attempt < from + 25; attempt++) {
     const { invoice, isNew } = await api.create(sale.amount, sale.reference, `${sale.key}:${sale.amount}:${attempt}`);
-    if (isNew || !['expired', 'refunded'].includes(invoice.status)) return { invoice, attempt, isNew };
+    const closed = invoice.status === 'refunded' || (invoice.status === 'expired' && !arrived(invoice));
+    if (isNew || !closed) return { invoice, attempt, isNew };
   }
   throw new TillError('Too many attempts for this sale', 409);
 }

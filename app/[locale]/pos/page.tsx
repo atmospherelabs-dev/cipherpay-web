@@ -145,16 +145,31 @@ export default function POSPage() {
     setScreen('catalog');
   };
 
-  const handleCancelSale = async () => {
-    if (active?.status === 'pending') {
-      try {
-        await api.cancelInvoice(active.invoice.invoice_id);
-      } catch (err) {
-        // A payment got there first: stay, and the screen shows it once the status arrives.
-        if (err instanceof ApiError && err.status === 400) return;
-      }
+  /**
+   * Makes sure the current code can no longer be paid. `kept` means a payment got there
+   * first (the screen shows it once the status arrives), `failed` that nobody knows.
+   */
+  const closeCode = async (): Promise<'closed' | 'kept' | 'failed'> => {
+    if (!active || active.status === 'expired') return 'closed';
+    if (active.status !== 'pending') return 'kept';
+    try {
+      await api.cancelInvoice(active.invoice.invoice_id);
+      return 'closed';
+    } catch (err) {
+      return err instanceof ApiError && err.status === 400 ? 'kept' : 'failed';
     }
-    closeSale(true);
+  };
+
+  const handleCancelSale = async () => {
+    const result = await closeCode();
+    if (result === 'closed') closeSale(true);
+    return result !== 'failed';
+  };
+
+  /** The device's countdown can end before the server has seen a last-minute payment. */
+  const handleNewCode = async () => {
+    const result = await closeCode();
+    return result === 'closed' && active ? charge(active.cart, active.tip, active.invoice.invoice_id) : result !== 'failed';
   };
 
   const handleNextSale = () => {
@@ -222,7 +237,7 @@ export default function POSPage() {
           key={active.invoice.invoice_id}
           sale={active}
           onCancel={handleCancelSale}
-          onNewCode={() => charge(active.cart, active.tip, active.invoice.invoice_id)}
+          onNewCode={handleNewCode}
           onNextSale={handleNextSale}
         />
       ))}

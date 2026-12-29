@@ -45,14 +45,53 @@ export default function OtherPOSSection() {
 
       <SectionDivider />
 
+      <SectionTitle>Odoo Point of Sale</SectionTitle>
+      <Paragraph>
+        For Odoo 19 on Odoo.sh or your own server. Odoo Online does not allow custom modules.
+      </Paragraph>
+      <Step n={1} title="Install the add-on">
+        <Paragraph>
+          Add <Code>pos_cipherpay</Code> from <Code>github.com/atmospherelabs-dev/cipherpay-odoo</Code> to your add-ons
+          folder, update the apps list and install it.
+        </Paragraph>
+      </Step>
+      <Step n={2} title="Create the payment method">
+        <Paragraph>
+          Connect a till with the system set to Odoo and copy its token. In Odoo, go to Point of Sale → Configuration →
+          Payment Methods, create <Strong>Zcash</Strong> with a bank journal, choose Terminal, then CipherPay, and paste
+          the token. Add the method to your point of sale.
+        </Paragraph>
+      </Step>
+      <Step n={3} title="Make a small test sale">
+        <Paragraph>The code appears on the till and on the customer display. The payment is recorded once it confirms.</Paragraph>
+      </Step>
+
+      <SectionDivider />
+
+      <SectionTitle>WooCommerce POS (WCPOS)</SectionTitle>
+      <Paragraph>
+        Uses the CipherPay plugin for WooCommerce, version 1.1.0 or later, with the API key it already has. No register
+        token is needed. WCPOS needs its Pro version for payment methods other than cash and card.
+      </Paragraph>
+      <Step n={1} title="Turn on the payment method">
+        <Paragraph>
+          Set up CipherPay in WooCommerce, then enable it in the WCPOS checkout settings.
+        </Paragraph>
+      </Step>
+      <Step n={2} title="Make a small test sale">
+        <Paragraph>Choose CipherPay at checkout. The till shows the code and completes the order once the payment confirms.</Paragraph>
+      </Step>
+
+      <SectionDivider />
+
       <SectionTitle>If something interrupts a sale</SectionTitle>
       <Paragraph>
         <Strong>The window was closed or left.</Strong> Open the same sale and choose Zcash again. The till picks up the
-        same payment. If it is already confirmed, staff choose whether to use it or take a new one.
+        same payment. In Lightspeed, if it is already confirmed, staff choose whether to use it or take a new one.
       </Paragraph>
       <Paragraph>
         <Strong>The customer paid too little.</Strong> The till shows what is left to pay. If the customer does not pay the
-        rest, the payment appears under Needs attention in the dashboard.
+        rest in time, the till says so before it charges again, and the payment appears under Needs attention in the dashboard.
       </Paragraph>
       <Paragraph>
         <Strong>The customer paid after the sale was canceled or the code expired.</Strong> The payment is not counted.

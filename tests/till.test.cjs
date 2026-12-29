@@ -44,7 +44,7 @@ function fakeApi(statuses = {}) {
     made,
     create: async (amount, reference, key) => {
       const isNew = !made.has(key);
-      if (isNew) made.set(key, { invoice_id: `i${made.size}`, status: 'pending', amount });
+      if (isNew) made.set(key, { invoice_id: `i${made.size}`, status: 'pending', amount, received_zatoshis: 0, late_zatoshis: 0 });
       const invoice = made.get(key);
       return { isNew, invoice: { ...invoice, status: statuses[invoice.invoice_id] ?? invoice.status } };
     },
@@ -72,6 +72,19 @@ test('a closed invoice is replaced, and another amount is another payment', asyn
   statuses[second.invoice.invoice_id] = 'refunded';
   assert.equal((await openInvoice(api, sale)).attempt, 2);
   assert.equal((await openInvoice(api, { ...sale, amount: 6 })).attempt, 0);
+});
+
+test('a closed invoice that money arrived for is shown before it is replaced', async () => {
+  for (const field of ['received_zatoshis', 'late_zatoshis']) {
+    const statuses = {};
+    const api = fakeApi(statuses);
+    const { invoice } = await openInvoice(api, sale);
+    statuses[invoice.invoice_id] = 'expired';
+    api.made.get('s:5:0')[field] = 4;
+    const again = await openInvoice(api, sale);
+    assert.deepEqual([again.invoice.invoice_id, again.isNew], [invoice.invoice_id, false], field);
+    assert.equal((await openInvoice(api, sale, again.attempt + 1)).isNew, true);
+  }
 });
 
 test('a refused cancel returns the invoice, and other failures throw', async () => {

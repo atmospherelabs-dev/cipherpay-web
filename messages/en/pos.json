@@ -77,7 +77,8 @@
     "stepConfirmed": "Confirmed",
     "stepConfirmedHint": "Safe to hand over goods",
     "nextSale": "Start next sale",
-    "nextSaleHint": "This payment stays on the register until it confirms."
+    "nextSaleHint": "This payment stays on the register until it confirms.",
+    "cancelFailed": "Couldn't cancel the payment. Check the connection and try again."
   },
   "receipt": {
     "paymentReceived": "Payment confirmed",
@@ -126,6 +127,8 @@
     "detectedHint": "Wait here until it is confirmed, then hand over the goods.",
     "cancelFailed": "Couldn't cancel the payment. Try again, or leave and check it in CipherPay.",
     "leave": "Leave without finishing",
-    "leaveHint": "The sale stays unpaid in Lightspeed. To pick this payment up again, open the same sale and choose Zcash."
+    "leaveHint": "The sale stays unpaid in Lightspeed. To pick this payment up again, open the same sale and choose Zcash.",
+    "noSale": "Lightspeed did not say which sale this is, so no payment was started. Try again, or go back and choose Zcash once more.",
+    "arrived": "{amount} arrived, but too late or not in full. It does not count for this sale. Settle it with the customer before you charge again."
   }
 }

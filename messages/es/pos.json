@@ -77,7 +77,8 @@
     "stepConfirmed": "Confirmado",
     "stepConfirmedHint": "Ya puede entregar el producto",
     "nextSale": "Iniciar la siguiente venta",
-    "nextSaleHint": "Este pago queda en la caja hasta que se confirme."
+    "nextSaleHint": "Este pago queda en la caja hasta que se confirme.",
+    "cancelFailed": "No se pudo cancelar el pago. Comprueba la conexión e inténtalo de nuevo."
   },
   "receipt": {
     "paymentReceived": "Pago confirmado",
@@ -126,6 +127,8 @@
     "detectedHint": "Espere aquí hasta que se confirme y luego entregue los productos.",
     "cancelFailed": "No se pudo cancelar el pago. Intente de nuevo, o salga y revíselo en CipherPay.",
     "leave": "Salir sin finalizar",
-    "leaveHint": "La venta queda sin pagar en Lightspeed. Para retomar este pago, abra la misma venta y elija Zcash."
+    "leaveHint": "La venta queda sin pagar en Lightspeed. Para retomar este pago, abra la misma venta y elija Zcash.",
+    "noSale": "Lightspeed no indicó qué venta es, así que no se inició ningún pago. Inténtalo de nuevo o vuelve y elige Zcash otra vez.",
+    "arrived": "Llegaron {amount}, pero tarde o sin completar el importe. No cuentan para esta venta. Acláralo con el cliente antes de volver a cobrar."
   }
 }
