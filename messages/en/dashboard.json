@@ -224,7 +224,11 @@
     "linkCopied": "Checkout link copied",
     "copyCheckout": "Copy checkout link",
     "recordRefund": "Record a refund",
-    "typeLuma": "Luma"
+    "typeLuma": "Luma",
+    "lateTitle": "Payment arrived after this closed",
+    "lateHint": "{amount} was received after the payment request expired or was canceled. It is in your wallet but does not count as paid. Agree with the customer whether to return it.",
+    "orderNumber": "Order number",
+    "timelineCancelled": "Canceled"
   },
   "billing": {
     "title": "Billing",
@@ -457,7 +461,28 @@
     "productsTitle": "Products",
     "manageProducts": "Manage products",
     "pinTitle": "Employee PIN",
-    "changePin": "Change PIN"
+    "changePin": "Change PIN",
+    "tills": "Tills in other systems",
+    "tillsHelp": "Take Zcash in a point-of-sale system you already use. Each till gets its own code, which can only make and check its own payments.",
+    "tillAdd": "Connect a till",
+    "tillSystem": "System",
+    "tillLabel": "Name (e.g. Front counter)",
+    "tillCurrency": "Currency of the store",
+    "tillSpeed": "When a sale counts as paid",
+    "tillSafe": "Standard number of confirmations",
+    "tillFast": "After 1 confirmation (faster, for small amounts)",
+    "tillConnect": "Connect",
+    "tillCancel": "Cancel",
+    "tillUrl": "Gateway URL for Lightspeed. Copy it now, it will not be shown again.",
+    "tillToken": "Register token for Odoo. Copy it now, it will not be shown again.",
+    "tillGuide": "Setup guide",
+    "tillMeta": "{currency} · {count, plural, one {# confirmation} other {# confirmations}}",
+    "tillUsed": "last used {date}",
+    "tillUnused": "never used",
+    "tillRemove": "Remove",
+    "tillConfirmRemove": "Remove this till? It will stop taking payments immediately.",
+    "tillRemoved": "Till removed",
+    "tillFailed": "Something went wrong. Try again."
   },
   "events": {
     "title": "Events",

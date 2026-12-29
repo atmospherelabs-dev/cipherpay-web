@@ -224,7 +224,11 @@
     "linkCopied": "Enlace de pago copiado",
     "copyCheckout": "Copiar enlace de pago",
     "recordRefund": "Registrar un reembolso",
-    "typeLuma": "Luma"
+    "typeLuma": "Luma",
+    "lateTitle": "El pago llegó después del cierre",
+    "lateHint": "Se recibieron {amount} después de que la solicitud de pago venciera o se cancelara. Están en su billetera, pero no cuentan como pagados. Acuerde con el cliente si los devuelve.",
+    "orderNumber": "Número de pedido",
+    "timelineCancelled": "Cancelado"
   },
   "billing": {
     "title": "Facturación",
@@ -457,7 +461,28 @@
     "productsTitle": "Productos",
     "manageProducts": "Gestionar productos",
     "pinTitle": "PIN de empleados",
-    "changePin": "Cambiar PIN"
+    "changePin": "Cambiar PIN",
+    "tills": "Cajas en otros sistemas",
+    "tillsHelp": "Cobre en Zcash en el punto de venta que ya usa. Cada caja recibe su propio código, que solo puede crear y consultar sus propios pagos.",
+    "tillAdd": "Conectar una caja",
+    "tillSystem": "Sistema",
+    "tillLabel": "Nombre (p. ej. Mostrador)",
+    "tillCurrency": "Moneda de la tienda",
+    "tillSpeed": "Cuándo se considera pagada una venta",
+    "tillSafe": "Número estándar de confirmaciones",
+    "tillFast": "Tras 1 confirmación (más rápido, para importes pequeños)",
+    "tillConnect": "Conectar",
+    "tillCancel": "Cancelar",
+    "tillUrl": "URL de la pasarela para Lightspeed. Cópiela ahora, no se volverá a mostrar.",
+    "tillToken": "Token de caja para Odoo. Cópielo ahora, no se volverá a mostrar.",
+    "tillGuide": "Guía de configuración",
+    "tillMeta": "{currency} · {count, plural, one {# confirmación} other {# confirmaciones}}",
+    "tillUsed": "último uso {date}",
+    "tillUnused": "sin usar",
+    "tillRemove": "Eliminar",
+    "tillConfirmRemove": "¿Eliminar esta caja? Dejará de cobrar de inmediato.",
+    "tillRemoved": "Caja eliminada",
+    "tillFailed": "Algo salió mal. Intente de nuevo."
   },
   "events": {
     "title": "Eventos",

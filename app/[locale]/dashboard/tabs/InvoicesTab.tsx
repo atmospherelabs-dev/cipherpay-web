@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
-import { api, needsAttention, type Invoice, type InvoiceFilter } from '@/lib/api';
+import { api, isShort, type Invoice, type InvoiceFilter } from '@/lib/api';
 import { fiatStr, invoiceRateLabel } from '@/lib/currency';
 import { checkoutPath } from '@/lib/checkout-access';
 import { CopyButton } from '@/components/CopyButton';
@@ -236,7 +236,7 @@ function PaymentDetail({ invoice, reload, displayCurrency, isTestnet }: { invoic
     [inv.detected_at, t('timelineDetected')],
     [inv.confirmed_at, t('timelineConfirmed')],
     [inv.refunded_at, t('timelineRefunded')],
-    [!inv.confirmed_at && !inv.refunded_at && inv.status !== 'detected' ? inv.expires_at : null, inv.status === 'expired' ? t('timelineExpired') : t('timelineExpires')],
+    [!inv.confirmed_at && !inv.refunded_at && inv.status !== 'detected' ? inv.cancelled_at || inv.expires_at : null, inv.cancelled_at ? t('timelineCancelled') : inv.status === 'expired' ? t('timelineExpired') : t('timelineExpires')],
   ].filter((e): e is [string, string] => !!e[0]);
 
   return (
@@ -252,16 +252,18 @@ function PaymentDetail({ invoice, reload, displayCurrency, isTestnet }: { invoic
           {waiting && <CheckoutLink invoice={invoice} />}
         </div>
       )}
-      {needsAttention(inv) && <div className="card stack-s"><h2>{t('partialTitle')}</h2><p className="muted">{t('partialHint')}</p><Shortfall invoice={inv} /></div>}
+      {!!inv.late_zatoshis && <div className="card stack-s"><h2>{t('lateTitle')}</h2><p className="muted">{t('lateHint', { amount: `\u2066${zec(inv.late_zatoshis)}\u2069` })}</p></div>}
+      {isShort(inv) && <div className="card stack-s"><h2>{t('partialTitle')}</h2><p className="muted">{t('partialHint')}</p><Shortfall invoice={inv} /></div>}
 
       <div className="card">
         <dl className="details">
-          {!needsAttention(inv) && <>
+          {!isShort(inv) && <>
             <dt>{t('requested')}</dt><dd className="mono">{zec(inv.price_zatoshis)}</dd>
             <dt>{t('received')}</dt><dd className="mono">{zec(inv.received_zatoshis)}{overpaid && <> <Status status="overpaid" /></>}</dd>
           </>}
           <dt>{t('rateAtCreation')}</dt><dd className="mono">{invoiceRateLabel(inv)}</dd>
           <dt>{t('reference')}</dt><dd className="row mono" style={{ gap: 8 }}>{inv.memo_code}<CopyButton text={inv.memo_code} label="" /></dd>
+          {inv.external_reference && <><dt>{t('orderNumber')}</dt><dd className="mono" style={{ overflowWrap: 'anywhere' }}>{inv.external_reference}</dd></>}
           {inv.detected_txid && <><dt>{t('transaction')}</dt><dd><TxLink txid={inv.detected_txid} isTestnet={isTestnet} /></dd></>}
           {inv.refund_txid && <><dt>{t('refundTxid')}</dt><dd><TxLink txid={inv.refund_txid} isTestnet={isTestnet} /></dd></>}
         </dl>

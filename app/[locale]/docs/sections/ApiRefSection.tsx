@@ -59,7 +59,7 @@ export default function ApiRefSection() {
 
       <div style={{ fontSize: 12, color: 'var(--cp-text)', fontWeight: 600, marginBottom: 8, marginTop: 16 }}>Invoices</div>
       <EndpointTable endpoints={[
-        { method: 'POST', path: '/api/invoices', auth: 'API Key', desc: 'Create a new invoice with price and product details' },
+        { method: 'POST', path: '/api/invoices', auth: 'API Key', desc: 'Create a new invoice with price and product details. Optional reference field and Idempotency-Key header' },
         { method: 'GET', path: '/api/invoices', auth: 'API Key', desc: 'List all your invoices (paginated)' },
         { method: 'GET', path: '/api/invoices/{id}', auth: '—', desc: 'Get a single invoice by ID (public)' },
         { method: 'GET', path: '/api/invoices/{id}/status', auth: '—', desc: 'Poll the current status of an invoice' },
@@ -67,7 +67,7 @@ export default function ApiRefSection() {
         { method: 'GET', path: '/api/invoices/{id}/qr', auth: '—', desc: 'QR code image (PNG) for the payment URI' },
         { method: 'GET', path: '/api/invoices/lookup/{memo}', auth: '—', desc: 'Look up an invoice by its memo code' },
         { method: 'POST', path: '/api/invoices/{id}/finalize', auth: '—', desc: 'Lock ZEC rate and start payment timer (public, for draft/expired subscription invoices)' },
-        { method: 'POST', path: '/api/invoices/{id}/cancel', auth: 'Session', desc: 'Cancel a pending invoice' },
+        { method: 'POST', path: '/api/invoices/{id}/cancel', auth: 'Full key / Session', desc: 'Cancel an unpaid invoice for good' },
         { method: 'POST', path: '/api/invoices/{id}/refund', auth: 'Session', desc: 'Mark an invoice as refunded' },
         { method: 'PATCH', path: '/api/invoices/{id}/refund-address', auth: '—', desc: 'Set a refund address (buyer-facing)' },
       ]} />

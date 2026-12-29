@@ -3,7 +3,7 @@
 import { memo, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { needsAttention, type EventSummary, type Invoice, type MerchantInfo, type ZecRates } from '@/lib/api';
+import { isShort, needsAttention, type EventSummary, type Invoice, type MerchantInfo, type ZecRates } from '@/lib/api';
 import { supportsWebAuthn } from '@/contexts/AuthContext';
 import { Spinner } from '@/components/Spinner';
 import type { TabAction } from '../DashboardClient';
@@ -95,7 +95,7 @@ function FirstPayment({ invoice, merchant, displayCurrency, navigate, reload, fi
 }) {
   const t = useTranslations('dashboard.first');
   const live = useLiveInvoice(invoice, reload);
-  const partial = needsAttention(live);
+  const partial = isShort(live);
 
   if (live.status === 'confirmed' || live.status === 'refunded') {
     return (

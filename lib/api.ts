@@ -55,6 +55,16 @@ export interface CreatedApiKey {
   created_at: string;
 }
 
+export interface Register {
+  id: string;
+  label: string;
+  token_prefix: string;
+  currency: string;
+  confirmations: number;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export interface LedgerToken {
   id: string;
   label: string;
@@ -99,6 +109,11 @@ export interface Invoice {
   received_zec: number | null;
   price_zatoshis: number;
   received_zatoshis: number;
+  /** Received after the invoice closed, so not counted as paid. */
+  late_zatoshis?: number;
+  cancelled_at?: string | null;
+  /** The merchant's own order or sale number. */
+  external_reference?: string | null;
   overpaid?: boolean;
   is_crosschain?: boolean;
   is_donation?: boolean;
@@ -575,6 +590,11 @@ export interface InvoiceFilter {
 }
 
 export function needsAttention(inv: Invoice): boolean {
+  return isShort(inv) || !!inv.late_zatoshis;
+}
+
+/** Paid in part. */
+export function isShort(inv: Invoice): boolean {
   return inv.received_zatoshis > 0 && (inv.status === 'underpaid' || inv.status === 'expired');
 }
 
@@ -589,7 +609,7 @@ function matchesFilter(inv: Invoice, { status, type, from, q }: InvoiceFilter): 
     : type === 'luma' ? !inv.is_luma
     : type === 'payment' && (inv.is_donation || inv.subscription_id || inv.is_event)) return false;
   if (from && inv.created_at < from) return false;
-  return !q || [inv.memo_code, inv.product_name, inv.id].some(v => v?.toLowerCase().includes(q.toLowerCase()));
+  return !q || [inv.memo_code, inv.product_name, inv.external_reference, inv.id].some(v => v?.toLowerCase().includes(q.toLowerCase()));
 }
 
 export class ApiError extends Error {
@@ -741,6 +761,19 @@ export const api = {
 
   revokeApiKey: (id: string) =>
     request<{ status: string }>(`/api/merchants/me/keys/${id}`, { method: 'DELETE' }),
+
+  // Registers: tills in other point-of-sale systems
+  listRegisters: () =>
+    request<{ registers: Register[] }>('/api/merchants/me/registers'),
+
+  createRegister: (data: { label: string; currency: string; confirmations?: number }) =>
+    request<Register & { token: string }>('/api/merchants/me/registers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  revokeRegister: (id: string) =>
+    request<{ status: string }>(`/api/merchants/me/registers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // Ledger tokens (shared accountant links)
   listLedgerTokens: () =>

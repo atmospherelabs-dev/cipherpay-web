@@ -109,5 +109,23 @@
     "removed": "PIN do POS removido",
     "failed": "Erro ao salvar o PIN",
     "openPos": "Abrir POS"
+  },
+  "till": {
+    "starting": "Preparando o pagamento…",
+    "link": "Esta página precisa ser aberta na tela de pagamento do Lightspeed.",
+    "removed": "Este caixa foi removido no CipherPay. Peça ao responsável para conectá-lo novamente.",
+    "refund": "Não é possível reembolsar em ZEC aqui. Escolha outra forma de pagamento ou envie o reembolso pela sua carteira.",
+    "failed": "Não foi possível acessar o CipherPay. Verifique a conexão e tente novamente.",
+    "retry": "Tentar novamente",
+    "paid": "Pago",
+    "paidHint": "Finalizando a venda no Lightspeed.",
+    "earlier": "Esta venda já tem um pagamento confirmado",
+    "earlierHint": "Use-o se a venda foi interrompida antes de terminar. Receba um novo pagamento se este já faz parte da venda, por exemplo quando os clientes dividem a conta.",
+    "useEarlier": "Finalizar a venda com ele",
+    "newPayment": "Receber um novo pagamento",
+    "detectedHint": "Aguarde aqui até ser confirmado e depois entregue os produtos.",
+    "cancelFailed": "Não foi possível cancelar o pagamento. Tente novamente ou saia e verifique no CipherPay.",
+    "leave": "Sair sem finalizar",
+    "leaveHint": "A venda continua sem pagamento no Lightspeed. Para retomar este pagamento, abra a mesma venda e escolha Zcash."
   }
 }

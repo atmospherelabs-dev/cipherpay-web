@@ -1,0 +1,72 @@
+import { API_URL } from './config';
+
+/** An invoice as a register token may see it. */
+export interface TillInvoice {
+  invoice_id: string;
+  status: string;
+  amount: number;
+  currency: string;
+  price_zatoshis: number;
+  received_zatoshis: number;
+  payment_address: string;
+  memo_code: string;
+  zcash_uri: string;
+  expires_at: string;
+}
+
+export class TillError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** The API as seen by one till. Its token can only make, read and cancel its own invoices. */
+export function tillApi(token: string) {
+  const call = async (path: string, init: RequestInit = {}) => {
+    const res = await fetch(`${API_URL}/api/register${path}`, {
+      ...init,
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init.headers },
+    });
+    const body = await res.json().catch(() => ({}));
+    return { status: res.status, body };
+  };
+  const invoice = ({ status, body }: { status: number; body: TillInvoice & { error?: string } }) => {
+    if (status >= 300) throw new TillError(body.error || `Request failed: ${status}`, status);
+    return body as TillInvoice;
+  };
+  const path = (id: string) => `/invoices/${encodeURIComponent(id)}`;
+  return {
+    get: async (id: string) => invoice(await call(path(id))),
+    /** `isNew` is false when the same key already made this invoice. */
+    create: async (amount: number, reference: string | null, key: string) => {
+      const res = await call('/invoices', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': key },
+        body: JSON.stringify({ amount, reference }),
+      });
+      return { invoice: invoice(res), isNew: res.status === 201 };
+    },
+    /** Resolves to the invoice; it is `expired` only if it was really cancelled. */
+    cancel: async (id: string) => {
+      const res = await call(`${path(id)}/cancel`, { method: 'POST' });
+      return invoice(res.status === 409 && res.body.invoice_id ? { ...res, status: 200 } : res);
+    },
+  };
+}
+
+export type TillApi = ReturnType<typeof tillApi>;
+
+/**
+ * The invoice for one attempt to pay a sale. The till's window may have been closed and
+ * opened again, so an open or paid invoice of the same sale and amount is taken up again,
+ * and only a closed one is replaced.
+ */
+export async function openInvoice(api: Pick<TillApi, 'create'>, sale: { amount: number; reference: string | null; key: string }, from = 0) {
+  for (let attempt = from; attempt < from + 25; attempt++) {
+    const { invoice, isNew } = await api.create(sale.amount, sale.reference, `${sale.key}:${sale.amount}:${attempt}`);
+    if (isNew || !['expired', 'refunded'].includes(invoice.status)) return { invoice, attempt, isNew };
+  }
+  throw new TillError('Too many attempts for this sale', 409);
+}

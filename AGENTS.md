@@ -36,7 +36,8 @@ automatically:
   `AGENTS.override.md`, `CLAUDE.md`, `.cursor/`, `.cursorrules`, `.claude/`,
   `.agents/` and `SKILL.md` files.
 - Checkout served to customers: `app/*/pay/`, `app/*/buy/`, `app/*/link/`,
-  `app/*/donate/`, `app/*/pos/`, `app/*/ledger/`,
+  `app/*/donate/`, `app/*/pos/`, `app/*/till/`, `app/*/ledger/`,
+  `lib/till.ts`, `lib/lightspeed.ts`,
   `components/CrosschainCheckout.tsx`, `components/PaymentAssetSelector.tsx`,
   `components/QRCode.tsx`, `hooks/usePaymentWallet.ts`,
   `lib/solana-payment.ts`, `lib/crosschain.ts`, `lib/currency.ts`,

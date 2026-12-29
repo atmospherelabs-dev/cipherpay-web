@@ -224,7 +224,11 @@
     "linkCopied": "تم نسخ رابط الدفع",
     "copyCheckout": "نسخ رابط الدفع",
     "recordRefund": "تسجيل استرداد",
-    "typeLuma": "Luma"
+    "typeLuma": "Luma",
+    "lateTitle": "وصلت الدفعة بعد الإغلاق",
+    "lateHint": "استُلم {amount} بعد انتهاء طلب الدفع أو إلغائه. المبلغ في محفظتك لكنه لا يُحتسب مدفوعًا. اتفق مع الزبون على إعادته أو لا.",
+    "orderNumber": "رقم الطلب",
+    "timelineCancelled": "أُلغيت"
   },
   "billing": {
     "title": "الفوترة",
@@ -457,7 +461,28 @@
     "productsTitle": "المنتجات",
     "manageProducts": "إدارة المنتجات",
     "pinTitle": "رمز PIN للموظفين",
-    "changePin": "تغيير الرمز"
+    "changePin": "تغيير الرمز",
+    "tills": "صناديق في أنظمة أخرى",
+    "tillsHelp": "اقبل Zcash في نظام نقطة البيع الذي تستخدمه. يحصل كل صندوق على رمز خاص لا يستطيع سوى إنشاء دفعاته ومتابعتها.",
+    "tillAdd": "ربط صندوق",
+    "tillSystem": "النظام",
+    "tillLabel": "الاسم (مثل: المنضدة الأمامية)",
+    "tillCurrency": "عملة المتجر",
+    "tillSpeed": "متى يُعدّ البيع مدفوعًا",
+    "tillSafe": "عدد التأكيدات المعتاد",
+    "tillFast": "بعد تأكيد واحد (أسرع، للمبالغ الصغيرة)",
+    "tillConnect": "ربط",
+    "tillCancel": "إلغاء",
+    "tillUrl": "رابط البوابة لـ Lightspeed. انسخه الآن، فلن يظهر مجددًا.",
+    "tillToken": "رمز الصندوق لـ Odoo. انسخه الآن، فلن يظهر مجددًا.",
+    "tillGuide": "دليل الإعداد",
+    "tillMeta": "{currency} · {count, plural, one {تأكيد واحد} two {تأكيدان} few {# تأكيدات} other {# تأكيدًا}}",
+    "tillUsed": "آخر استخدام {date}",
+    "tillUnused": "لم يُستخدم",
+    "tillRemove": "إزالة",
+    "tillConfirmRemove": "إزالة هذا الصندوق؟ سيتوقف عن قبول الدفعات فورًا.",
+    "tillRemoved": "أُزيل الصندوق",
+    "tillFailed": "حدث خطأ. حاول مرة أخرى."
   },
   "events": {
     "title": "الفعاليات",

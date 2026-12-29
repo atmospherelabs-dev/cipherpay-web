@@ -145,8 +145,15 @@ export default function POSPage() {
     setScreen('catalog');
   };
 
-  const handleCancelSale = () => {
-    if (active?.status === 'pending') api.cancelInvoice(active.invoice.invoice_id).catch(() => {});
+  const handleCancelSale = async () => {
+    if (active?.status === 'pending') {
+      try {
+        await api.cancelInvoice(active.invoice.invoice_id);
+      } catch (err) {
+        // A payment got there first: stay, and the screen shows it once the status arrives.
+        if (err instanceof ApiError && err.status === 400) return;
+      }
+    }
     closeSale(true);
   };
 
