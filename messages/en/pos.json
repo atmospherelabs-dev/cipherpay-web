@@ -2,8 +2,10 @@
   "customSale": "Custom sale",
   "pin": {
     "enterPin": "Enter the POS PIN",
+    "returnToStaff": "Please hand the device back to the staff.",
     "wrong": "Wrong PIN. Try again.",
     "locked": "Too many attempts. Locked for 30 seconds.",
+    "busy": "Too many sign-ins at once. Wait 10 seconds and try again.",
     "notConfigured": "POS PIN not set up yet.",
     "openSettings": "Set up in Dashboard",
     "networkError": "Connection error. Try again.",

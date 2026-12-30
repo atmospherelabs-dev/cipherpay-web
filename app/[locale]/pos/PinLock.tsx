@@ -8,6 +8,8 @@ import { Pad } from './Pad';
 interface PinLockProps {
   merchantName: string;
   merchantId?: string;
+  /** Locked because a customer left the payment screens. */
+  withCustomer: boolean;
   onSuccess: () => void;
   onDashboardAuth?: () => void;
 }
@@ -16,7 +18,7 @@ const PIN_LENGTH = 4;
 const MAX_ATTEMPTS = 3;
 const LOCKOUT_MS = 30_000;
 
-export function PinLock({ merchantName, merchantId, onSuccess, onDashboardAuth }: PinLockProps) {
+export function PinLock({ merchantName, merchantId, withCustomer, onSuccess, onDashboardAuth }: PinLockProps) {
   const t = useTranslations('pos.pin');
   const locale = useLocale();
   const [pin, setPin] = useState('');
@@ -54,6 +56,9 @@ export function PinLock({ merchantName, merchantId, onSuccess, onDashboardAuth }
       if (body.error === 'pos_pin_not_set') {
         if (onDashboardAuth) { onDashboardAuth(); return; }
         setError('__not_configured__');
+      } else if (res.status === 429 || res.status >= 500) {
+        // The PIN was not checked. Tills in one shop share the server's limit.
+        setError(t(res.status === 429 ? 'busy' : 'networkError'));
       } else {
         const next = attempts + 1;
         setAttempts(next);
@@ -106,6 +111,7 @@ export function PinLock({ merchantName, merchantId, onSuccess, onDashboardAuth }
         <img src="/logo-mark.png" alt="" />
         <div>
           <h1>{merchantName || 'CipherPay POS'}</h1>
+          {withCustomer && <p>{t('returnToStaff')}</p>}
           <p className="muted">{t('enterPin')}</p>
         </div>
 

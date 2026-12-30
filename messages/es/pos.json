@@ -2,8 +2,10 @@
   "customSale": "Venta personalizada",
   "pin": {
     "enterPin": "Ingrese el PIN del POS",
+    "returnToStaff": "Devuelva el dispositivo al personal.",
     "wrong": "PIN incorrecto. Intente de nuevo.",
     "locked": "Demasiados intentos. Bloqueado por 30 segundos.",
+    "busy": "Demasiados accesos a la vez. Espere 10 segundos e intente de nuevo.",
     "notConfigured": "PIN del POS no configurado.",
     "openSettings": "Configurar en el Panel",
     "networkError": "Error de conexión. Intente de nuevo.",

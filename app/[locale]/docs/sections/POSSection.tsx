@@ -82,6 +82,10 @@ export default function POSSection() {
           Go to Dashboard → Settings → Security → <Strong>POS PIN</Strong>. Set a 4-digit PIN.
           This is what your employees will enter to access the POS — it&apos;s not your dashboard token.
         </Paragraph>
+        <Paragraph>
+          From <Strong>Charge</Strong> on, the register may be in the customer&apos;s hands, so going back to the products asks for this PIN.
+          Without a PIN, a register signed in with your dashboard accepts any four digits, so set one before you hand the device to customers.
+        </Paragraph>
       </Step>
 
       <Step n={3} title="Open the POS">
@@ -98,7 +102,7 @@ export default function POSSection() {
           The customer scans and pays. The screen shows <Strong>Detected</Strong> (mempool, ~5-10 seconds) then <Strong>Confirmed</Strong> (usually within a couple of minutes). Hand over goods at Confirmed.
         </Paragraph>
         <Paragraph>
-          While a payment is confirming you can tap <Strong>Start next sale</Strong>. The earlier payment stays at the top of the register and turns to Confirmed when it is safe to hand over the goods.
+          While a payment is confirming you can tap <Strong>Start next sale</Strong> and enter the PIN. The earlier payment stays at the top of the register and turns to Confirmed when it is safe to hand over the goods.
           If a code expires before the customer pays, tap <Strong>New code</Strong>.
         </Paragraph>
       </Step>
@@ -106,8 +110,8 @@ export default function POSSection() {
       <Step n={5} title="Receipt and next customer">
         <Paragraph>
           Once the payment is confirmed, a receipt screen appears with the amount, ZEC equivalent, and invoice code.
-          Tap <Strong>Print</Strong> to print via a connected receipt printer, or tap <Strong>New sale</Strong> to start over.
-          The screen auto-resets after 10 seconds of inactivity.
+          Tap <Strong>Print</Strong> to print via a connected receipt printer, or tap <Strong>New sale</Strong> and enter the PIN to start over.
+          After 10 seconds of inactivity the receipt closes by itself and the register waits for the PIN.
         </Paragraph>
       </Step>
 
