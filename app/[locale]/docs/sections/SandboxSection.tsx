@@ -54,7 +54,7 @@ export default function SandboxSection() {
 
       <Step n={2} title="Get testnet ZEC">
         <Paragraph>
-          You need testnet ZEC to simulate payments. You can get some from the Zcash testnet faucet,
+          You need testnet ZEC to simulate payments. You can get some from the <a href="https://fauzec.com" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cp-cyan)', textDecoration: 'underline' }}>Zcash Foundation&apos;s testnet faucet</a>,
           or use the <a href="https://zingolabs.org" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cp-cyan)', textDecoration: 'underline' }}>Zingo!</a> wallet
           which has built-in testnet support.
         </Paragraph>
