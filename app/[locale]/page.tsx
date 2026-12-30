@@ -58,13 +58,13 @@ app.get('/api/premium/data', (req, res) => {
     label: 'Agent CLI',
     code: `# npm install -g @cipherpay/zipher-cli
 # Pay for a paywalled API, x402 or MPP
-$ zipher-cli pay https://api.example.com/premium/data
+$ zipher pay https://api.example.com/premium/data
 
 # Or open a prepaid session for many requests
-$ zipher-cli session open \\
-    --merchant abc123 \\
-    --deposit 0.01 \\
-    --cost-per-request 1000`,
+$ zipher session open \\
+    --merchant-id abc123 \\
+    --pay-to <merchant address> \\
+    --deposit 1000000`,
   },
   {
     label: 'MCP',

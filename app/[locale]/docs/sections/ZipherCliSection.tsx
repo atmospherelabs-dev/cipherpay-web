@@ -18,7 +18,7 @@ export default function ZipherCliSection() {
 
       <Callout type="info">
         The CLI is the agent-side counterpart to <Code>@cipherpay/x402</Code> (merchant middleware).
-        While the middleware protects your API, zipher-cli lets agents interact with paywalled APIs.
+        While the middleware protects your API, the CLI lets agents interact with paywalled APIs.
       </Callout>
 
       <SectionDivider />
@@ -28,30 +28,36 @@ export default function ZipherCliSection() {
       <Paragraph>
         Or run directly without installing:
       </Paragraph>
-      <CodeBlock lang="bash" code={`npx @cipherpay/zipher-cli`} />
+      <CodeBlock lang="bash" code={`npx -p @cipherpay/zipher-cli zipher --help`} />
 
       <SectionDivider />
 
       <SectionTitle>Quick start</SectionTitle>
 
       <Step n={1} title="Create a wallet">
-        <CodeBlock lang="bash" code={`zipher-cli wallet create`} />
+        <CodeBlock lang="bash" code={`# Type a passphrase for the wallet's vault (nothing is shown)
+read -rs OWS_PASSPHRASE && export OWS_PASSPHRASE
+
+zipher --testnet wallet init`} />
         <Paragraph>
-          Generates a new Zcash wallet with a seed phrase. The seed is stored in platform secure storage.
-          Write down the backup phrase — it&apos;s the only way to recover your wallet.
+          Creates a Zcash wallet and a spending policy. The seed phrase is encrypted with your passphrase
+          and is not printed. Run <Code>zipher --testnet --human wallet backup --show-recovery</Code> in a private terminal to write it down:
+          it&apos;s the only way to recover your wallet. Remove <Code>--testnet</Code> to use real ZEC.
         </Paragraph>
       </Step>
 
       <Step n={2} title="Sync with the network">
-        <CodeBlock lang="bash" code={`zipher-cli sync start`} />
+        <CodeBlock lang="bash" code={`zipher --testnet address      # get test coins at https://fauzec.com
+zipher --testnet sync start
+zipher --testnet --human balance`} />
         <Paragraph>
           Downloads and scans the Zcash blockchain. First sync takes a few minutes.
-          Check progress with <Code>zipher-cli sync status</Code>.
+          It stops when the wallet is up to date. Run it again after coins arrive.
         </Paragraph>
       </Step>
 
       <Step n={3} title="Pay for a paywalled API">
-        <CodeBlock lang="bash" code={`zipher-cli pay https://api.example.com/premium/data`} />
+        <CodeBlock lang="bash" code={`zipher pay https://api.example.com/premium/data`} />
         <Paragraph>
           The <Code>pay</Code> command auto-detects whether the server uses x402 or MPP, sends a shielded
           ZEC payment, and retries the request with the payment credential. The response data is printed to stdout.
@@ -65,21 +71,20 @@ export default function ZipherCliSection() {
         For high-frequency API access, open a session instead of paying per-request:
       </Paragraph>
 
-      <CodeBlock lang="bash" code={`# Open a session with a 0.01 ZEC deposit
-zipher-cli session open \\
-  --merchant abc123 \\
-  --deposit 0.01 \\
-  --cost-per-request 1000
+      <CodeBlock lang="bash" code={`# Open a session with a 0.01 ZEC deposit (amounts are in zatoshis)
+zipher session open \\
+  --merchant-id abc123 \\
+  --pay-to <merchant address> \\
+  --deposit 1000000
 
 # Use the session token for subsequent requests
-zipher-cli session request \\
-  --url https://api.example.com/premium/data
+zipher session request https://api.example.com/premium/data
 
-# Check balance
-zipher-cli session list
+# List active sessions
+zipher session list
 
 # Close and get remaining balance refunded
-zipher-cli session close --id ses_abc123`} />
+zipher session close --session-id ses_abc123`} />
 
       <Callout type="tip">
         Session deposits require a memo in the format <Code>{'zipher:session:{merchant_id}'}</Code>.
@@ -90,13 +95,16 @@ zipher-cli session close --id ses_abc123`} />
 
       <SectionTitle>x402 commands</SectionTitle>
       <Paragraph>
-        For more control over the x402 flow, use the two-step propose/pay commands:
+        For more control over the x402 flow, use the x402 commands with the body of the 402 response:
       </Paragraph>
-      <CodeBlock lang="bash" code={`# Step 1: Get the 402 challenge
-zipher-cli x402 propose https://api.example.com/premium/data
+      <CodeBlock lang="bash" code={`# Step 1: create a payment from the 402 response body (nothing is sent yet)
+curl -s https://api.example.com/premium/data | zipher x402 propose
 
-# Step 2: Pay and retry
-zipher-cli x402 pay --txid <txid>`} />
+# Step 2: sign and send it
+zipher send confirm
+
+# Or pay in one step. This returns the PAYMENT-SIGNATURE header for your retry
+curl -s https://api.example.com/premium/data | zipher x402 pay`} />
 
       <SectionDivider />
 
@@ -111,7 +119,7 @@ zipher-cli x402 pay --txid <txid>`} />
           </thead>
           <tbody>
             {[
-              { cmd: 'wallet create', desc: 'Create a new wallet with seed phrase' },
+              { cmd: 'wallet init', desc: 'Create an encrypted wallet and a spending policy' },
               { cmd: 'wallet restore', desc: 'Restore wallet from seed phrase' },
               { cmd: 'sync start', desc: 'Start syncing with the Zcash network' },
               { cmd: 'balance', desc: 'Show wallet balance' },
@@ -151,14 +159,14 @@ zipher-cli x402 pay --txid <txid>`} />
           The spending policy controls how much the agent can spend without human approval.
           This is critical for autonomous operation — set limits before giving an agent access.
         </Paragraph>
-        <CodeBlock lang="bash" code={`# Set a per-transaction limit
-zipher-cli policy set --max-per-tx 0.01
+        <CodeBlock lang="bash" code={`# Allow at most 0.01 ZEC per payment (in zatoshis)
+zipher policy set --field max_per_tx --value 1000000
 
 # Add an address to the allowlist
-zipher-cli policy add-allowlist u1merchant...
+zipher policy add-allowlist --address u1merchant...
 
 # View current policy
-zipher-cli policy show`} />
+zipher policy show`} />
       </Expandable>
 
       <SectionDivider />
