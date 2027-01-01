@@ -31,7 +31,7 @@ function useCountdown(expiresAt: string) {
       if (diff <= 0) { setExpired(true); setText('EXPIRED'); return; }
       const m = Math.floor(diff / 60000);
       const s = Math.floor((diff % 60000) / 1000);
-      setText(`${m}:${s.toString().padStart(2, '0')}`);
+      setText(m >= 1440 ? `${Math.floor(m / 1440)}d` : `${m}:${s.toString().padStart(2, '0')}`);
     };
     update();
     const id = setInterval(update, 1000);
