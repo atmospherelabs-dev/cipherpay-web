@@ -33,6 +33,11 @@
       "integrations": "Integraciones"
     }
   },
+  "feeNotice": {
+    "title": "A partir del {date}, quienes paguen en ZEC te pagarán solo a ti",
+    "description": "Nuestra comisión del {rate} irá en tu factura en lugar de sumarse al pagar. Los pagos siguen llegando directamente a tu billetera.",
+    "dismiss": "Entendido"
+  },
   "suspended": "Cuenta suspendida",
   "suspendedDesc": "Saldo pendiente: {amount} ZEC. Paga para restaurar el servicio.",
   "pastDue": "Vencido",

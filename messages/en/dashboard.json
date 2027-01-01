@@ -33,6 +33,11 @@
       "integrations": "Integrations"
     }
   },
+  "feeNotice": {
+    "title": "From {date}, customers paying in ZEC pay only you",
+    "description": "Our {rate} fee will go on your bill instead of being added at checkout. Payments still go straight to your wallet.",
+    "dismiss": "Got it"
+  },
   "suspended": "Account suspended",
   "suspendedDesc": "Outstanding balance: {amount} ZEC. Pay to restore service.",
   "pastDue": "Past due",
