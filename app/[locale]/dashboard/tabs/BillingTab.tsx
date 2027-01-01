@@ -81,12 +81,13 @@ export const BillingTab = memo(function BillingTab({
                   {!outstanding ? t('nothingDue')
                     : settlement === 'detected' ? t('paymentDetected')
                     : settlement === 'confirmed' ? t('paymentConfirmed')
+                    : cycle?.status === 'past_due' || cycle?.status === 'suspended' ? t('overdue')
                     : outstanding < minimum ? t('belowMinimum', { min: minimum.toFixed(2) })
                     : cycle?.grace_until ? t('dueOn', { date: date(cycle.grace_until), days: daysUntil(cycle.grace_until) })
                     : fiat && `≈ ${fiat}`}
                 </div>
               </div>
-              {outstanding >= minimum && settlement !== 'detected' && settlement !== 'confirmed' && (
+              {outstanding > 0 && settlement !== 'detected' && settlement !== 'confirmed' && (
                 settlement === 'pending' && cycle?.settlement_invoice_id
                   ? <a href={checkoutPath(cycle.settlement_invoice_id)} target="_blank" rel="noopener noreferrer" className="btn-primary">{t('payInvoice')}</a>
                   : <button type="button" onClick={settle} disabled={settling} className="btn-primary">{settling ? t('creatingInvoice') : t('payFees')}</button>
