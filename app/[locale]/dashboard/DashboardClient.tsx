@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 
 import { DashboardNavbar } from './components/DashboardNavbar';
+import { FeeNotice } from './components/FeeNotice';
 import { Banner } from '@/components/Banner';
 import { DashboardSidebar, MobileBar, SectionTabs } from './components/DashboardNav';
 import { routeFromSegments, tabHref, type Tab } from './routes';
@@ -218,6 +219,8 @@ export default function DashboardClient({ merchant }: { merchant: MerchantInfo }
           }
         />
       )}
+
+      {billing?.fee_enabled && billing.fee_rate > 0 && <FeeNotice rate={billing.fee_rate} />}
 
       <div className="dash-container">
         <div className="grid-layout">
